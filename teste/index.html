@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Playlist de teste</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --fundo: #f6f1e7; --papel: #fffdf8; --tinta: #2b2118; --suave: #7a6a58; --linha: #e6dccb;
+    --ambar: #b5651d; --ambar-claro: #f3e2cc;
+    --verde: #2f7a45; --verde-claro: #d9eedf; --verde-cartao: #eef8f0; --verde-borda: #9fd0ac; --verde-coluna: #e2f0e5;
+    --vermelho: #b23a2a; --vermelho-claro: #f6d9d2; --vermelho-cartao: #fcefeb; --vermelho-borda: #e6ab9e; --vermelho-coluna: #f6e4df;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--fundo); color: var(--tinta); }
+  button { font: inherit; }
+  svg { width: 18px; height: 18px; flex: none; }
+  .com-icone { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+  header { position: sticky; top: 0; z-index: 5; background: var(--tinta); color: #fbf3e6; padding: 12px 20px 10px; }
+  .topo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 20px; font-weight: 650; }
+  h1 svg { color: #f0c89a; width: 20px; height: 20px; vertical-align: -3px; margin-right: 4px; }
+  .total { font-variant-numeric: tabular-nums; color: #f0c89a; font-size: 14px; }
+  .botoes-topo { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+  .botoes-topo button { border: 1px solid #6b5947; background: transparent; color: #fbf3e6; border-radius: 8px; padding: 7px 11px; font-size: 13px; cursor: pointer; }
+  .botoes-topo button:hover { background: #3d3024; }
+  .botoes-topo .principal { background: var(--ambar); border-color: var(--ambar); color: white; }
+  .botoes-topo .principal:hover { background: #c4722a; }
+  .meta { margin-top: 8px; height: 6px; background: #4a3c2f; border-radius: 3px; overflow: hidden; }
+  .meta > div { height: 100%; background: #f0c89a; width: 0; transition: width .3s; }
+  .meta-rotulo { font-size: 12px; color: #cdbfae; margin-top: 3px; display: flex; gap: 6px; align-items: center; }
+  .meta-rotulo svg { width: 14px; height: 14px; }
+  .etapas { display: flex; gap: 6px; overflow-x: auto; margin-top: 8px; padding-bottom: 2px; scrollbar-width: none; }
+  .etapa { flex: none; border: 1px solid #6b5947; background: transparent; color: #fbf3e6; border-radius: 999px; padding: 5px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .etapa.ativa { background: #fbf3e6; color: var(--tinta); }
+  .etapa .ok { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: #5aa86f; color: white; margin-left: 6px; vertical-align: -3px; }
+  .etapa .ok svg { width: 12px; height: 12px; }
+
+  .barra-artista { max-width: 1280px; margin: 14px auto 0; padding: 0 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .barra-artista h2 { margin: 0; font-size: 18px; }
+  .contadores { display: flex; gap: 6px; flex-wrap: wrap; }
+  .contador { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 9px 2px 6px; }
+  .contador svg { width: 14px; height: 14px; }
+  .contador.entrou { background: var(--verde-claro); color: var(--verde); }
+  .contador.decidir { background: #e9e1d3; color: var(--suave); }
+  .contador.saiu { background: var(--vermelho-claro); color: var(--vermelho); }
+  .barra-artista .acoes-artista { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+  .btn { border: 1px solid var(--linha); background: white; border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 13px; color: var(--tinta); }
+  .btn:hover { border-color: var(--suave); }
+  .btn.verde { background: var(--verde); border-color: var(--verde); color: white; }
+  .btn.verde:hover { background: #276a3b; }
+
+  .busca { max-width: 1280px; margin: 10px auto 0; padding: 0 16px; display: none; }
+  .busca.aberta { display: block; }
+  .busca-caixa { background: var(--papel); border: 1px solid var(--linha); border-radius: 12px; padding: 10px; }
+  .busca-linha { display: flex; gap: 8px; align-items: center; }
+  .busca-linha svg { color: var(--suave); }
+  .busca input { flex: 1; min-width: 0; padding: 10px; border: 1px solid var(--linha); border-radius: 8px; font-size: 15px; }
+  .busca .fechar { border: 0; background: none; cursor: pointer; color: var(--suave); padding: 6px; }
+  .busca .resultados { margin-top: 8px; }
+
+  .abas { display: none; }
+  .colunas { max-width: 1280px; margin: 12px auto 70px; padding: 0 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .coluna { border-radius: 14px; padding: 10px; min-height: 300px; background: #efe7d8; }
+  .coluna[data-estado="entrou"] { background: var(--verde-coluna); }
+  .coluna[data-estado="saiu"] { background: var(--vermelho-coluna); }
+  .coluna.alvo { outline: 3px dashed var(--ambar); outline-offset: -5px; }
+  .coluna h3 { margin: 2px 4px 10px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .coluna h3 .bola { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: white; background: var(--suave); }
+  .coluna h3 .bola svg { width: 15px; height: 15px; }
+  .coluna[data-estado="entrou"] h3 { color: var(--verde); }
+  .coluna[data-estado="entrou"] h3 .bola { background: var(--verde); }
+  .coluna[data-estado="saiu"] h3 { color: var(--vermelho); }
+  .coluna[data-estado="saiu"] h3 .bola { background: var(--vermelho); }
+  .coluna h3 .n { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .vazia { color: var(--suave); font-size: 13px; text-align: center; padding: 28px 8px; border: 2px dashed rgba(0,0,0,.08); border-radius: 10px; }
+
+  .cartao { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 6px 10px; align-items: center; background: var(--papel); border: 1px solid var(--linha);
+            border-left-width: 5px; border-left-color: #d8ccb8;
+            border-radius: 10px; padding: 7px 8px; margin-bottom: 7px; cursor: grab; position: relative; touch-action: pan-y; user-select: none; transition: background .2s; }
+  .cartao.e-entrou { background: var(--verde-cartao); border-color: var(--verde-borda); border-left-color: var(--verde); }
+  .cartao.e-saiu { background: var(--vermelho-cartao); border-color: var(--vermelho-borda); border-left-color: var(--vermelho); }
+  .cartao.e-saiu .capa { filter: grayscale(.8); opacity: .75; }
+  .cartao.e-saiu .titulo-texto { text-decoration: line-through; text-decoration-color: rgba(178, 58, 42, .55); }
+  .cartao.arrastando { opacity: .4; }
+  .cartao.tocando { box-shadow: 0 0 0 3px var(--ambar-claro); border-color: var(--ambar); }
+  .cartao.chegou { animation: chegou .7s ease-out; }
+  @keyframes chegou { from { box-shadow: 0 0 0 4px #f0c89a; } to { box-shadow: 0 0 0 0 transparent; } }
+  .linha-insercao { height: 4px; background: var(--ambar); border-radius: 2px; margin: -5px 0 3px; }
+  .capa-caixa { position: relative; width: 48px; height: 48px; }
+  .capa { width: 48px; height: 48px; border-radius: 6px; object-fit: cover; background: var(--linha); display: block; }
+  .ordem { position: absolute; top: -6px; left: -6px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--verde); color: white; font-size: 11px; font-weight: 700;
+           display: grid; place-items: center; padding: 0 5px; border: 2px solid var(--verde-cartao); }
+  .titulo { font-weight: 600; font-size: 14px; line-height: 1.25; }
+  .info { color: var(--suave); font-size: 12px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; }
+  .tag { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 4px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
+  .tag.epoca { background: var(--ambar-claro); color: var(--ambar); }
+  .tag.aovivo { background: #e8e0f3; color: #5b4a86; }
+  .mini { display: flex; gap: 6px; align-items: center; grid-column: 1 / 3; justify-content: flex-end; }
+  .mini button, .mini a { width: 36px; height: 36px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; text-decoration: none; padding: 0; }
+  .mini button:hover, .mini a:hover { filter: brightness(.94); transform: scale(1.06); }
+  .play { background: var(--ambar-claro); color: var(--ambar); }
+  .tocando .play { background: var(--ambar); color: white; }
+  .yt { background: transparent; }
+  .mini .yt svg { width: 36px; height: 36px; }
+  .sim { background: var(--verde); color: white; }
+  .nao { background: var(--vermelho); color: white; }
+  .volta { background: #e9e1d3; color: var(--suave); }
+  .progresso { position: absolute; left: 8px; right: 8px; bottom: 3px; height: 3px; background: var(--linha); border-radius: 2px; display: none; }
+  .tocando .progresso { display: block; }
+  .progresso > div { height: 100%; background: var(--ambar); width: 0; border-radius: 2px; }
+  .fundo-swipe { position: absolute; inset: 0; border-radius: 10px; display: flex; align-items: center; gap: 6px; padding: 0 18px; font-weight: 700; font-size: 14px; pointer-events: none; }
+  .fundo-swipe svg { width: 22px; height: 22px; }
+
+  .aviso { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 20px); background: var(--tinta); color: #fbf3e6; padding: 10px 12px 10px 16px; border-radius: 10px;
+           font-size: 14px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 10; max-width: 92vw; display: flex; align-items: center; gap: 12px;
+           box-shadow: 0 6px 24px rgba(0,0,0,.25); }
+  .aviso.visivel { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .aviso > span { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
+  .aviso button { flex: none; border: 0; background: #f0c89a; color: var(--tinta); border-radius: 6px; padding: 6px 10px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .aviso svg { width: 16px; height: 16px; }
+  .carregando { text-align: center; color: var(--suave); padding: 40px; }
+  .dica { display: none; color: var(--suave); font-size: 12px; text-align: center; margin: 2px 0 8px; align-items: center; justify-content: center; gap: 4px; }
+  .dica svg { width: 14px; height: 14px; }
+
+  @media (max-width: 767px) {
+    header { padding: 10px 12px 8px; position: static; }
+    h1 { font-size: 17px; }
+    .botoes-topo { margin-left: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+    .botoes-topo button { flex: 1; padding: 9px 4px; font-size: 12px; }
+    .barra-artista { padding: 0 12px; }
+    .barra-artista .acoes-artista { margin-left: 0; width: 100%; }
+    .barra-artista .acoes-artista .btn { flex: 1; padding: 10px 6px; }
+    .abas { display: flex; position: sticky; top: 0; z-index: 4; background: var(--fundo); padding: 8px 12px 6px; gap: 6px; }
+    .aba { flex: 1; border: 1px solid var(--linha); background: white; border-radius: 10px; padding: 8px 4px; font-size: 13px; cursor: pointer; color: var(--tinta); }
+    .aba svg { width: 16px; height: 16px; }
+    .aba[data-e="entrou"] { color: var(--verde); }
+    .aba[data-e="saiu"] { color: var(--vermelho); }
+    .aba.ativa[data-e="entrou"] { background: var(--verde); border-color: var(--verde); color: white; }
+    .aba.ativa[data-e="decidir"] { background: var(--tinta); border-color: var(--tinta); color: white; }
+    .aba.ativa[data-e="saiu"] { background: var(--vermelho); border-color: var(--vermelho); color: white; }
+    .colunas { display: block; padding: 0 12px; margin-top: 4px; }
+    .coluna { display: none; background: transparent !important; padding: 0; }
+    .coluna.visivel { display: block; }
+    .coluna h3 { display: none; }
+    .cartao { grid-template-columns: 52px minmax(0, 1fr); cursor: default; }
+    .capa-caixa, .capa { width: 52px; height: 52px; }
+    .mini { grid-column: 1 / 3; justify-content: flex-end; gap: 8px; }
+    .mini button, .mini a { width: 46px; height: 46px; }
+    .mini svg { width: 22px; height: 22px; }
+    .mini .yt svg { width: 46px; height: 46px; }
+    .dica { display: flex; }
+    .aviso { left: 10px; right: 10px; bottom: 12px; max-width: none; transform: translateY(20px); font-size: 13px; padding: 10px; }
+    .aviso.visivel { transform: none; }
+  }
+
+  .modal-fundo { position: fixed; inset: 0; background: rgba(43, 33, 24, .55); z-index: 20; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal-fundo.aberto { display: flex; }
+  .modal { background: var(--papel); border-radius: 14px; padding: 16px; width: 100%; max-width: 480px; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+  .modal h3 { margin: 0 0 6px; font-size: 17px; display: flex; gap: 8px; align-items: center; }
+  .modal p { margin: 0 0 10px; color: var(--suave); font-size: 13px; }
+  .modal textarea { width: 100%; height: 120px; border: 1px solid var(--linha); border-radius: 8px; padding: 10px; font: 13px/1.4 inherit; resize: vertical; }
+  .modal .linha-botoes { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .modal .linha-botoes .btn { flex: 1; padding: 10px; }
+  .modal .opcao { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 4px 0 6px; }
+  .modal .opcao input { width: 20px; height: 20px; }
+  .modal .linha-botoes .zap { background: #25d366; border-color: #25d366; color: white; }
+</style>
+</head>
+<body>
+<header id="cabecalho">
+  <div class="topo">
+    <h1><span id="ic-titulo"></span><span id="titulo-pagina"></span></h1>
+    <span class="total" id="total">—</span>
+    <div class="botoes-topo">
+      <button id="carregar" class="com-icone" title="Abrir um arquivo de decisão (por exemplo, o que seu irmão mandou)"></button>
+      <button id="baixar" class="com-icone" title="Salvar o arquivo de decisão neste aparelho"></button>
+      <button id="mandar" class="com-icone" title="Mandar o link desta revisão pra alguém"></button>
+      <button id="enviar" class="com-icone principal" title="Mandar as escolhas pelo WhatsApp"></button>
+    </div>
+  </div>
+  <div class="meta"><div id="meta-barra"></div></div>
+  <div class="meta-rotulo" id="meta-rotulo"></div>
+  <div class="etapas" id="etapas"></div>
+</header>
+
+<div class="barra-artista" id="barra-artista"></div>
+<div class="busca" id="busca">
+  <div class="busca-caixa">
+    <div class="busca-linha"><span id="ic-busca"></span><input id="busca-texto" placeholder="Nome da música que faltou…" autocomplete="off"><button class="fechar" id="busca-fechar" title="Fechar"></button></div>
+    <div class="resultados" id="busca-resultados"></div>
+  </div>
+</div>
+<div class="abas" id="abas"></div>
+<div class="colunas" id="colunas"><div class="carregando">Carregando…</div></div>
+<div class="aviso" id="aviso"></div>
+<input type="file" id="arquivo" accept=".json,.txt,application/json,text/plain" hidden>
+<div class="modal-fundo" id="modal-abrir">
+  <div class="modal">
+    <h3 id="modal-abrir-titulo">Abrir decisão</h3>
+    <p>No WhatsApp, segure a mensagem que você recebeu, toque em <b>Copiar</b> e cole aqui. Também dá pra escolher o arquivo de decisão.</p>
+    <textarea id="colar" placeholder="Cole aqui a mensagem com as escolhas…"></textarea>
+    <div class="linha-botoes">
+      <button class="btn verde" id="usar-colado">Usar mensagem colada</button>
+      <button class="btn" id="escolher-arquivo">Escolher arquivo</button>
+      <button class="btn" id="fechar-abrir">Cancelar</button>
+    </div>
+  </div>
+</div>
+<div class="modal-fundo" id="modal-enviar">
+  <div class="modal">
+    <h3 id="modal-enviar-titulo">Enviar escolhas</h3>
+    <p>Vai abrir o compartilhamento com a mensagem e o arquivo prontos. Escolha o WhatsApp e o contato.</p>
+    <input id="quem" placeholder="Quem revisou? (ex.: Pai e Mateus)" style="width:100%;padding:10px;border:1px solid var(--linha);border-radius:8px;font-size:15px">
+    <div class="linha-botoes">
+      <button class="btn zap" id="mandar-zap">Enviar</button>
+      <button class="btn" id="fechar-enviar">Cancelar</button>
+    </div>
+  </div>
+</div>
+<div class="modal-fundo" id="modal-mandar">
+  <div class="modal">
+    <h3 id="modal-mandar-titulo">Mandar a revisão pra alguém</h3>
+    <p>Manda o link desta página. A pessoa abre no celular, ouve e escolhe.</p>
+    <label class="opcao"><input type="checkbox" id="com-escolhas"> Com minhas escolhas (a pessoa continua de onde eu parei)</label>
+    <div class="linha-botoes">
+      <button class="btn zap" id="mandar-link">Mandar o link</button>
+      <button class="btn" id="fechar-mandar">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script id="dados" type="application/json">{"titulo":"Playlist de teste","geradoEm":"2026-12-06T02:38:38.572Z","candidatos":{"formato":1,"revisaoId":"teste","nome":"teste","meta":7200,"artistas":[{"nome":"Duduca & Dalvan","ids":[154669,4140464],"alvo":10,"revisado":false,"faixas":[{"id":9054606,"titulo":"Rastros na areia","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Gigantes","albumId":830514,"capa":"https://cdn-images.dzcdn.net/images/cover/ec9570d51aebf78083452d3813d1dca4/250x250-000000-80-0-0.jpg","dur":210,"rank":476559,"aoVivo":false,"k":"rastros na areia","estado":"entrou"},{"id":2596309,"titulo":"A Piquitita","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Os Maiores Sucessos","albumId":253231,"capa":"https://cdn-images.dzcdn.net/images/cover/e9ffdb0e1d09c728f252aca2a5830b6d/250x250-000000-80-0-0.jpg","dur":239,"rank":444057,"aoVivo":false,"k":"a piquitita","estado":"entrou"},{"id":9054604,"titulo":"Mulher maravilha","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Gigantes","albumId":830514,"capa":"https://cdn-images.dzcdn.net/images/cover/ec9570d51aebf78083452d3813d1dca4/250x250-000000-80-0-0.jpg","dur":213,"rank":407586,"aoVivo":false,"k":"mulher maravilha","estado":"entrou"},{"id":3493963701,"titulo":"Utopia","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Espinheira","albumId":800071981,"capa":"https://cdn-images.dzcdn.net/images/cover/e6cff6e251921d4e3de255380514da86/250x250-000000-80-0-0.jpg","dur":219,"rank":373248,"aoVivo":false,"k":"utopia","estado":"entrou"},{"id":9054613,"titulo":"Espinheira","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Gigantes","albumId":830514,"capa":"https://cdn-images.dzcdn.net/images/cover/ec9570d51aebf78083452d3813d1dca4/250x250-000000-80-0-0.jpg","dur":184,"rank":346021,"aoVivo":false,"k":"espinheira","estado":"entrou"},{"id":9054611,"titulo":"Meus pedaços","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Gigantes","albumId":830514,"capa":"https://cdn-images.dzcdn.net/images/cover/ec9570d51aebf78083452d3813d1dca4/250x250-000000-80-0-0.jpg","dur":218,"rank":332745,"aoVivo":false,"k":"meus pedacos","estado":"entrou"},{"id":4179353322,"titulo":"Dama de vermelho","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Duduca & Dalvan - As Melhores","albumId":1039094822,"capa":"https://cdn-images.dzcdn.net/images/cover/939428601942c935af7a781a43e796d6/250x250-000000-80-0-0.jpg","dur":172,"rank":326693,"aoVivo":false,"k":"dama de vermelho","estado":"entrou"},{"id":74231079,"titulo":"Anistia de amor","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Anistia de Amor","albumId":7328541,"capa":"https://cdn-images.dzcdn.net/images/cover/70dce031cc6e1dd73626bc2ec6879dca/250x250-000000-80-0-0.jpg","dur":212,"rank":282338,"aoVivo":false,"k":"anistia de amor","estado":"entrou"},{"id":3495780441,"titulo":"Eu disse não","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Quem sou eu","albumId":800727181,"capa":"https://cdn-images.dzcdn.net/images/cover/173f6d42ba7a631fbffc50772fd9e5a9/250x250-000000-80-0-0.jpg","dur":202,"rank":281375,"aoVivo":false,"k":"eu disse nao","estado":"entrou"},{"id":9054617,"titulo":"Massa falida","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Gigantes","albumId":830514,"capa":"https://cdn-images.dzcdn.net/images/cover/ec9570d51aebf78083452d3813d1dca4/250x250-000000-80-0-0.jpg","dur":220,"rank":245266,"aoVivo":false,"k":"massa falida","estado":"entrou"},{"id":2596315,"titulo":"Para Não Dizer Que Não Falei Das Flores","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Os Maiores Sucessos","albumId":253231,"capa":"https://cdn-images.dzcdn.net/images/cover/e9ffdb0e1d09c728f252aca2a5830b6d/250x250-000000-80-0-0.jpg","dur":280,"rank":239613,"aoVivo":false,"k":"para nao dizer que nao falei das flores","estado":"decidir"},{"id":9054605,"titulo":"Pirâmide do amor","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Gigantes","albumId":830514,"capa":"https://cdn-images.dzcdn.net/images/cover/ec9570d51aebf78083452d3813d1dca4/250x250-000000-80-0-0.jpg","dur":238,"rank":231065,"aoVivo":false,"k":"piramide do amor","estado":"decidir"},{"id":2596316,"titulo":"Berrante De Ouro","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Os Maiores Sucessos","albumId":253231,"capa":"https://cdn-images.dzcdn.net/images/cover/e9ffdb0e1d09c728f252aca2a5830b6d/250x250-000000-80-0-0.jpg","dur":224,"rank":228260,"aoVivo":false,"k":"berrante de ouro","estado":"decidir"},{"id":2596317,"titulo":"Maluco Beleza","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Os Maiores Sucessos","albumId":253231,"capa":"https://cdn-images.dzcdn.net/images/cover/e9ffdb0e1d09c728f252aca2a5830b6d/250x250-000000-80-0-0.jpg","dur":254,"rank":201772,"aoVivo":false,"k":"maluco beleza","estado":"decidir"},{"id":3493963601,"titulo":"Amigo","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Espinheira","albumId":800071981,"capa":"https://cdn-images.dzcdn.net/images/cover/e6cff6e251921d4e3de255380514da86/250x250-000000-80-0-0.jpg","dur":272,"rank":198570,"aoVivo":false,"k":"amigo","estado":"decidir"},{"id":9054614,"titulo":"Quem sou eu","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Gigantes","albumId":830514,"capa":"https://cdn-images.dzcdn.net/images/cover/ec9570d51aebf78083452d3813d1dca4/250x250-000000-80-0-0.jpg","dur":151,"rank":185523,"aoVivo":false,"k":"quem sou eu","estado":"decidir"},{"id":2596306,"titulo":"Por Causa De Você","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Os Maiores Sucessos","albumId":253231,"capa":"https://cdn-images.dzcdn.net/images/cover/e9ffdb0e1d09c728f252aca2a5830b6d/250x250-000000-80-0-0.jpg","dur":183,"rank":179097,"aoVivo":false,"k":"por causa de voce","estado":"decidir"},{"id":2596310,"titulo":"Depois Das Seis","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Os Maiores Sucessos","albumId":253231,"capa":"https://cdn-images.dzcdn.net/images/cover/e9ffdb0e1d09c728f252aca2a5830b6d/250x250-000000-80-0-0.jpg","dur":230,"rank":157405,"aoVivo":false,"k":"depois das seis","estado":"decidir"},{"id":9054608,"titulo":"A vaquinha","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Gigantes","albumId":830514,"capa":"https://cdn-images.dzcdn.net/images/cover/ec9570d51aebf78083452d3813d1dca4/250x250-000000-80-0-0.jpg","dur":259,"rank":154370,"aoVivo":false,"k":"a vaquinha","estado":"decidir"},{"id":445148122,"titulo":"Não Volto de Pirraça","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Não Volto de Pirraça (Ao Vivo)","albumId":54137712,"capa":"https://cdn-images.dzcdn.net/images/cover/7d999a74b98540d5e86dce692304c9e2/250x250-000000-80-0-0.jpg","dur":195,"rank":151615,"aoVivo":true,"k":"nao volto de pirraca","estado":"decidir"},{"id":3493963611,"titulo":"Braços abertos","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Espinheira","albumId":800071981,"capa":"https://cdn-images.dzcdn.net/images/cover/e6cff6e251921d4e3de255380514da86/250x250-000000-80-0-0.jpg","dur":203,"rank":146729,"aoVivo":false,"k":"bracos abertos","estado":"decidir"},{"id":2596311,"titulo":"Seu Pai Pirou","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Os Maiores Sucessos","albumId":253231,"capa":"https://cdn-images.dzcdn.net/images/cover/e9ffdb0e1d09c728f252aca2a5830b6d/250x250-000000-80-0-0.jpg","dur":181,"rank":146657,"aoVivo":false,"k":"seu pai pirou","estado":"decidir"},{"id":1044395992,"titulo":"Zero a Zero","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"O Regresso, Ep. 02 (Ao Vivo)","albumId":165572512,"capa":"https://cdn-images.dzcdn.net/images/cover/8499a3f148bcaf6641504c8abfe795b0/250x250-000000-80-0-0.jpg","dur":223,"rank":145626,"aoVivo":true,"k":"zero a zero","estado":"decidir"},{"id":2596314,"titulo":"Agora Ou Nunca (O Solo Mio)","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Os Maiores Sucessos","albumId":253231,"capa":"https://cdn-images.dzcdn.net/images/cover/e9ffdb0e1d09c728f252aca2a5830b6d/250x250-000000-80-0-0.jpg","dur":196,"rank":142127,"aoVivo":false,"k":"agora ou nunca","estado":"decidir"},{"id":2596305,"titulo":"Coração De Mulher","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Os Maiores Sucessos","albumId":253231,"capa":"https://cdn-images.dzcdn.net/images/cover/e9ffdb0e1d09c728f252aca2a5830b6d/250x250-000000-80-0-0.jpg","dur":220,"rank":140184,"aoVivo":false,"k":"coracao de mulher","estado":"decidir"},{"id":3493963691,"titulo":"A toalha","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Espinheira","albumId":800071981,"capa":"https://cdn-images.dzcdn.net/images/cover/e6cff6e251921d4e3de255380514da86/250x250-000000-80-0-0.jpg","dur":181,"rank":139532,"aoVivo":false,"k":"a toalha","estado":"decidir"},{"id":9054615,"titulo":"Amor de caminhoneiro","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Gigantes","albumId":830514,"capa":"https://cdn-images.dzcdn.net/images/cover/ec9570d51aebf78083452d3813d1dca4/250x250-000000-80-0-0.jpg","dur":156,"rank":137925,"aoVivo":false,"k":"amor de caminhoneiro","estado":"decidir"},{"id":3492116231,"titulo":"Cale-se para sempre","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Mulher Maravilha (Os Leões da Música Sertaneja) (Vol. 3)","albumId":799448151,"capa":"https://cdn-images.dzcdn.net/images/cover/4983a6e92cfa763eb765dbca04d6510e/250x250-000000-80-0-0.jpg","dur":214,"rank":130339,"aoVivo":false,"k":"cale se para sempre","estado":"decidir"},{"id":9054616,"titulo":"Coração bandido","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Gigantes","albumId":830514,"capa":"https://cdn-images.dzcdn.net/images/cover/ec9570d51aebf78083452d3813d1dca4/250x250-000000-80-0-0.jpg","dur":188,"rank":127065,"aoVivo":false,"k":"coracao bandido","estado":"decidir"},{"id":3493964331,"titulo":"Pé de cedro","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Duduca & Dalvan","albumId":800072051,"capa":"https://cdn-images.dzcdn.net/images/cover/2da54c587cab902ab7f4db580cdb76a3/250x250-000000-80-0-0.jpg","dur":150,"rank":121305,"aoVivo":false,"k":"pe de cedro","estado":"decidir"},{"id":74231086,"titulo":"Biquini preto","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Anistia de Amor","albumId":7328541,"capa":"https://cdn-images.dzcdn.net/images/cover/70dce031cc6e1dd73626bc2ec6879dca/250x250-000000-80-0-0.jpg","dur":206,"rank":118668,"aoVivo":false,"k":"biquini preto","estado":"decidir"},{"id":3493963651,"titulo":"Na intimidade","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Espinheira","albumId":800071981,"capa":"https://cdn-images.dzcdn.net/images/cover/e6cff6e251921d4e3de255380514da86/250x250-000000-80-0-0.jpg","dur":213,"rank":113556,"aoVivo":false,"k":"na intimidade","estado":"decidir"},{"id":3495780591,"titulo":"Uma carta ao criador","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Pirâmide do Amor","albumId":800727271,"capa":"https://cdn-images.dzcdn.net/images/cover/be1cca0582145bb91fccc3c92d926b37/250x250-000000-80-0-0.jpg","dur":177,"rank":113292,"aoVivo":false,"k":"uma carta ao criador","estado":"decidir"},{"id":2596313,"titulo":"Tô Que Nem Um Canhão","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Os Maiores Sucessos","albumId":253231,"capa":"https://cdn-images.dzcdn.net/images/cover/e9ffdb0e1d09c728f252aca2a5830b6d/250x250-000000-80-0-0.jpg","dur":193,"rank":111634,"aoVivo":false,"k":"to que nem um canhao","estado":"decidir"},{"id":9054607,"titulo":"Foi ela","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Gigantes","albumId":830514,"capa":"https://cdn-images.dzcdn.net/images/cover/ec9570d51aebf78083452d3813d1dca4/250x250-000000-80-0-0.jpg","dur":171,"rank":106763,"aoVivo":false,"k":"foi ela","estado":"decidir"},{"id":74231087,"titulo":"Vestido branco","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Anistia de Amor","albumId":7328541,"capa":"https://cdn-images.dzcdn.net/images/cover/70dce031cc6e1dd73626bc2ec6879dca/250x250-000000-80-0-0.jpg","dur":163,"rank":104326,"aoVivo":false,"k":"vestido branco","estado":"decidir"},{"id":3493964081,"titulo":"Super Homem","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Super Homem","albumId":800072031,"capa":"https://cdn-images.dzcdn.net/images/cover/0ba52ee722acd496e5df19ab9bb7e7e7/250x250-000000-80-0-0.jpg","dur":211,"rank":102394,"aoVivo":false,"k":"super homem","estado":"decidir"},{"id":3492116181,"titulo":"Imagem de santa","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Mulher Maravilha (Os Leões da Música Sertaneja) (Vol. 3)","albumId":799448151,"capa":"https://cdn-images.dzcdn.net/images/cover/4983a6e92cfa763eb765dbca04d6510e/250x250-000000-80-0-0.jpg","dur":154,"rank":102211,"aoVivo":false,"k":"imagem de santa","estado":"decidir"},{"id":3493964321,"titulo":"Meu martírio","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Duduca & Dalvan","albumId":800072051,"capa":"https://cdn-images.dzcdn.net/images/cover/2da54c587cab902ab7f4db580cdb76a3/250x250-000000-80-0-0.jpg","dur":211,"rank":100623,"aoVivo":false,"k":"meu martirio","estado":"decidir"},{"id":3492116241,"titulo":"A metade da cama","artista":"Duduca & Dalvan","grupo":"Duduca & Dalvan","album":"Mulher Maravilha (Os Leões da Música Sertaneja) (Vol. 3)","albumId":799448151,"capa":"https://cdn-images.dzcdn.net/images/cover/4983a6e92cfa763eb765dbca04d6510e/250x250-000000-80-0-0.jpg","dur":126,"rank":100431,"aoVivo":false,"k":"a metade da cama","estado":"decidir"}]},{"nome":"Gian & Giovani","ids":[147170],"alvo":10,"revisado":false,"faixas":[{"id":53073761,"titulo":"O Grande Amor da Minha Vida (Convite de Casamento)","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Meu Brasil","albumId":5153441,"capa":"https://cdn-images.dzcdn.net/images/cover/573b07577698c4e34192a272d10aa18c/250x250-000000-80-0-0.jpg","dur":258,"rank":612090,"aoVivo":false,"k":"o grande amor da minha vida","estado":"entrou"},{"id":1881336067,"titulo":"Convite de Casamento","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Boate Azul (EP 5, Ao Vivo)","albumId":349764747,"capa":"https://cdn-images.dzcdn.net/images/cover/525b016652ca863aba686912dfd05452/250x250-000000-80-0-0.jpg","dur":253,"rank":537699,"aoVivo":true,"k":"convite de casamento","estado":"entrou"},{"id":12334521,"titulo":"Olha amor","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Gian & Giovani (Vol. 3)","albumId":1133519,"capa":"https://cdn-images.dzcdn.net/images/cover/8b572fdef45701e1c4ff963199e6ec09/250x250-000000-80-0-0.jpg","dur":235,"rank":523563,"aoVivo":false,"k":"olha amor","estado":"entrou"},{"id":13267456,"titulo":"Tatuagem","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Gian & Giovani 2002","albumId":1215743,"capa":"https://cdn-images.dzcdn.net/images/cover/a17e09d4cf420ff469776a2dbe3a0e5f/250x250-000000-80-0-0.jpg","dur":239,"rank":482779,"aoVivo":false,"k":"tatuagem","estado":"entrou"},{"id":53073711,"titulo":"1000 Corações","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Meu Brasil","albumId":5153441,"capa":"https://cdn-images.dzcdn.net/images/cover/573b07577698c4e34192a272d10aa18c/250x250-000000-80-0-0.jpg","dur":220,"rank":474958,"aoVivo":false,"k":"1000 coracoes","estado":"entrou"},{"id":2337684,"titulo":"Página De Amigos","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Uma História de Sucesso (Ao Vivo)","albumId":232732,"capa":"https://cdn-images.dzcdn.net/images/cover/cb8935fb663fbfcd6b1b0c82aa1b40c5/250x250-000000-80-0-0.jpg","dur":219,"rank":464216,"aoVivo":true,"k":"pagina de amigos","estado":"entrou"},{"id":4362272911,"titulo":"Duas Toalhas","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Duas Toalhas (Ao Vivo)","albumId":1127197081,"capa":"https://cdn-images.dzcdn.net/images/cover/c2060377f404c5314a1b537fa26eb5d4/250x250-000000-80-0-0.jpg","dur":195,"rank":462343,"aoVivo":true,"k":"duas toalhas","estado":"entrou"},{"id":13267459,"titulo":"Taça De Pranto","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Gian & Giovani 2002","albumId":1215743,"capa":"https://cdn-images.dzcdn.net/images/cover/a17e09d4cf420ff469776a2dbe3a0e5f/250x250-000000-80-0-0.jpg","dur":217,"rank":460359,"aoVivo":false,"k":"taca de pranto","estado":"entrou"},{"id":12334516,"titulo":"Caçador de corações","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Gian & Giovani (Vol. 2)","albumId":1133518,"capa":"https://cdn-images.dzcdn.net/images/cover/782a57b620d421c6eed2cb38f66b2aa6/250x250-000000-80-0-0.jpg","dur":223,"rank":437817,"aoVivo":false,"k":"cacador de coracoes","estado":"entrou"},{"id":2337678,"titulo":"Eu Busco Uma Estrela","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Uma História de Sucesso (Ao Vivo)","albumId":232732,"capa":"https://cdn-images.dzcdn.net/images/cover/cb8935fb663fbfcd6b1b0c82aa1b40c5/250x250-000000-80-0-0.jpg","dur":232,"rank":429303,"aoVivo":true,"k":"eu busco uma estrela","estado":"entrou"},{"id":12334517,"titulo":"Roupa de lua-de-mel","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Gian & Giovani (Vol. 2)","albumId":1133518,"capa":"https://cdn-images.dzcdn.net/images/cover/782a57b620d421c6eed2cb38f66b2aa6/250x250-000000-80-0-0.jpg","dur":219,"rank":417468,"aoVivo":false,"k":"roupa de lua de mel","estado":"decidir"},{"id":12334510,"titulo":"Nem dormindo consigo te esquecer","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Gian & Giovani (Vol. 2)","albumId":1133518,"capa":"https://cdn-images.dzcdn.net/images/cover/782a57b620d421c6eed2cb38f66b2aa6/250x250-000000-80-0-0.jpg","dur":235,"rank":404359,"aoVivo":false,"k":"nem dormindo consigo te esquecer","estado":"decidir"},{"id":13534699,"titulo":"Amigo Seu","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Gian & Giovani 1997","albumId":1239525,"capa":"https://cdn-images.dzcdn.net/images/cover/2120db2d716e1bc8941ff49c62f06149/250x250-000000-80-0-0.jpg","dur":263,"rank":369022,"aoVivo":false,"k":"amigo seu","estado":"decidir"},{"id":13534690,"titulo":"Não Vivo Sem Você","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Gian & Giovani 1997","albumId":1239525,"capa":"https://cdn-images.dzcdn.net/images/cover/2120db2d716e1bc8941ff49c62f06149/250x250-000000-80-0-0.jpg","dur":268,"rank":368769,"aoVivo":false,"k":"nao vivo sem voce","estado":"decidir"},{"id":12334509,"titulo":"Sua vez","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Gian & Giovani (Vol. 2)","albumId":1133518,"capa":"https://cdn-images.dzcdn.net/images/cover/782a57b620d421c6eed2cb38f66b2aa6/250x250-000000-80-0-0.jpg","dur":229,"rank":362738,"aoVivo":false,"k":"sua vez","estado":"decidir"},{"id":53073771,"titulo":"Por Telefone","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Meu Brasil","albumId":5153441,"capa":"https://cdn-images.dzcdn.net/images/cover/573b07577698c4e34192a272d10aa18c/250x250-000000-80-0-0.jpg","dur":225,"rank":349425,"aoVivo":false,"k":"por telefone","estado":"decidir"},{"id":13534672,"titulo":"1, 2, 3","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Gian & Giovani '96","albumId":1239523,"capa":"https://cdn-images.dzcdn.net/images/cover/73f0fcda43291b75918a3707de714996/250x250-000000-80-0-0.jpg","dur":216,"rank":348773,"aoVivo":false,"k":"1 2 3","estado":"decidir"},{"id":13534692,"titulo":"Tentativas","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Gian & Giovani 1997","albumId":1239525,"capa":"https://cdn-images.dzcdn.net/images/cover/2120db2d716e1bc8941ff49c62f06149/250x250-000000-80-0-0.jpg","dur":240,"rank":334151,"aoVivo":false,"k":"tentativas","estado":"decidir"},{"id":13534669,"titulo":"Amor Demais","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Gian & Giovani '96","albumId":1239523,"capa":"https://cdn-images.dzcdn.net/images/cover/73f0fcda43291b75918a3707de714996/250x250-000000-80-0-0.jpg","dur":189,"rank":322548,"aoVivo":false,"k":"amor demais","estado":"decidir"},{"id":3954226731,"titulo":"Me Faz Te Odiar","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Me Faz Te Odiar (Ao Vivo)","albumId":959020051,"capa":"https://cdn-images.dzcdn.net/images/cover/4f0efc28c12ed2bf0cfc385cae8d8316/250x250-000000-80-0-0.jpg","dur":190,"rank":321689,"aoVivo":true,"k":"me faz te odiar","estado":"decidir"},{"id":63085824,"titulo":"Paixão ou Loucura","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Joia Rara","albumId":6195249,"capa":"https://cdn-images.dzcdn.net/images/cover/ee95b6905416dc76720049e23ea92bec/250x250-000000-80-0-0.jpg","dur":374,"rank":321305,"aoVivo":true,"k":"paixao ou loucura","estado":"decidir"},{"id":65440034,"titulo":"Viola Caipira","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Maxximum - Gian & Giovani","albumId":6414878,"capa":"https://cdn-images.dzcdn.net/images/cover/7187d71f5c999c282754a901bd0357cc/250x250-000000-80-0-0.jpg","dur":178,"rank":314920,"aoVivo":false,"k":"viola caipira","estado":"decidir"},{"id":13267964,"titulo":"Você Virou Saudade","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Acústico ao Vivo","albumId":1215780,"capa":"https://cdn-images.dzcdn.net/images/cover/16a826a8f699fa0ccb6cb73c829130cf/250x250-000000-80-0-0.jpg","dur":240,"rank":313112,"aoVivo":true,"k":"voce virou saudade","estado":"decidir"},{"id":53073691,"titulo":"Quem Será","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Meu Brasil","albumId":5153441,"capa":"https://cdn-images.dzcdn.net/images/cover/573b07577698c4e34192a272d10aa18c/250x250-000000-80-0-0.jpg","dur":257,"rank":310043,"aoVivo":false,"k":"quem sera","estado":"decidir"},{"id":3472917,"titulo":"Te Amo (Te Amo)","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Te Amo","albumId":329229,"capa":"https://cdn-images.dzcdn.net/images/cover/fd6edc9c8b91ad958cf87a611307a6d0/250x250-000000-80-0-0.jpg","dur":215,"rank":308316,"aoVivo":false,"k":"te amo","estado":"decidir"},{"id":1348022812,"titulo":"Aline","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Aline (Ao Vivo)","albumId":223992502,"capa":"https://cdn-images.dzcdn.net/images/cover/3ce1a1704609f98c983f5293bedcff51/250x250-000000-80-0-0.jpg","dur":214,"rank":305021,"aoVivo":true,"k":"aline","estado":"decidir"},{"id":63085163,"titulo":"Você em minha vida","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Joia Rara","albumId":6195249,"capa":"https://cdn-images.dzcdn.net/images/cover/ee95b6905416dc76720049e23ea92bec/250x250-000000-80-0-0.jpg","dur":487,"rank":302595,"aoVivo":true,"k":"voce em minha vida","estado":"decidir"},{"id":1257436142,"titulo":"Amor Clandestino","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Gian e Giovani Cantam João Mineiro e Marciano, Ep. 01 (Ao Vivo)","albumId":210742472,"capa":"https://cdn-images.dzcdn.net/images/cover/312c7cacb738a749c369855eaad9fd3b/250x250-000000-80-0-0.jpg","dur":261,"rank":301685,"aoVivo":true,"k":"amor clandestino","estado":"decidir"},{"id":730577332,"titulo":"Aperte o play","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Gian & Giovani","albumId":107279272,"capa":"https://cdn-images.dzcdn.net/images/cover/d6d960c1f03332d5ac4dd78a91901ea0/250x250-000000-80-0-0.jpg","dur":248,"rank":298477,"aoVivo":false,"k":"aperte o play","estado":"decidir"},{"id":2676134822,"titulo":"Mensagem Errada","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Mensagem Errada","albumId":551935182,"capa":"https://cdn-images.dzcdn.net/images/cover/8a89ce3761b71924f5d960af251296e3/250x250-000000-80-0-0.jpg","dur":208,"rank":289889,"aoVivo":false,"k":"mensagem errada","estado":"decidir"},{"id":707644,"titulo":"Pele de maçã","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Dois corações","albumId":84739,"capa":"https://cdn-images.dzcdn.net/images/cover/6fb13fc075821baebf8869228fd006cb/250x250-000000-80-0-0.jpg","dur":237,"rank":288482,"aoVivo":false,"k":"pele de maca","estado":"decidir"},{"id":65440038,"titulo":"O Que é Que a Gente Não Faz por Amor","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Maxximum - Gian & Giovani","albumId":6414878,"capa":"https://cdn-images.dzcdn.net/images/cover/7187d71f5c999c282754a901bd0357cc/250x250-000000-80-0-0.jpg","dur":231,"rank":288468,"aoVivo":false,"k":"o que e que a gente nao faz por amor","estado":"decidir"},{"id":1839464937,"titulo":"Espuma Da Cerveja","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Boate Azul 4 (Ao Vivo)","albumId":339344587,"capa":"https://cdn-images.dzcdn.net/images/cover/6d1d204296f60e70b721148a41bd17fe/250x250-000000-80-0-0.jpg","dur":172,"rank":287282,"aoVivo":true,"k":"espuma da cerveja","estado":"decidir"},{"id":3988333691,"titulo":"Favo De Mel","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Favo De Mel (Ao Vivo)","albumId":970709231,"capa":"https://cdn-images.dzcdn.net/images/cover/f859f3e16b38dcc08aef38fb056071a6/250x250-000000-80-0-0.jpg","dur":183,"rank":286588,"aoVivo":true,"k":"favo de mel","estado":"decidir"},{"id":3503148051,"titulo":"Faz De Conta","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Faz De Conta","albumId":803045341,"capa":"https://cdn-images.dzcdn.net/images/cover/f36fb1c5cd0edb6ac8022610db0326ef/250x250-000000-80-0-0.jpg","dur":227,"rank":284782,"aoVivo":false,"k":"faz de conta","estado":"decidir"},{"id":707630,"titulo":"Dois corações","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Dois corações","albumId":84739,"capa":"https://cdn-images.dzcdn.net/images/cover/6fb13fc075821baebf8869228fd006cb/250x250-000000-80-0-0.jpg","dur":229,"rank":284450,"aoVivo":false,"k":"dois coracoes","estado":"decidir"},{"id":4215368052,"titulo":"Casinha Branca (feat. Jorge & Mateus)","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Casinha Branca (feat. Jorge & Mateus) (Ao Vivo)","albumId":1050930912,"capa":"https://cdn-images.dzcdn.net/images/cover/55784cb72dd4c7bd01d60f695ffbdb17/250x250-000000-80-0-0.jpg","dur":194,"rank":272639,"aoVivo":true,"k":"casinha branca","estado":"decidir"},{"id":13267965,"titulo":"Vida Cigana","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Acústico ao Vivo","albumId":1215780,"capa":"https://cdn-images.dzcdn.net/images/cover/16a826a8f699fa0ccb6cb73c829130cf/250x250-000000-80-0-0.jpg","dur":176,"rank":271444,"aoVivo":true,"k":"vida cigana","estado":"decidir"},{"id":730577302,"titulo":"Nunca mais vou esquecer","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Gian & Giovani","albumId":107279272,"capa":"https://cdn-images.dzcdn.net/images/cover/d6d960c1f03332d5ac4dd78a91901ea0/250x250-000000-80-0-0.jpg","dur":258,"rank":266795,"aoVivo":false,"k":"nunca mais vou esquecer","estado":"decidir"},{"id":13267468,"titulo":"Camisa Manchada","artista":"Gian & Giovani","grupo":"Gian & Giovani","album":"Gian & Giovani 2002","albumId":1215743,"capa":"https://cdn-images.dzcdn.net/images/cover/a17e09d4cf420ff469776a2dbe3a0e5f/250x250-000000-80-0-0.jpg","dur":174,"rank":263280,"aoVivo":false,"k":"camisa manchada","estado":"decidir"}]},{"nome":"Leonardo","ids":[109903,67644],"alvo":10,"revisado":false,"faixas":[{"id":89387009,"titulo":"Um Degrau na Escada","artista":"Leonardo","grupo":"Leonardo","album":"Leonardo e Eduardo Costa no Cabaré (Ao Vivo)","albumId":9048927,"capa":"https://cdn-images.dzcdn.net/images/cover/15b205af860fa7f4650fa2d990d560b7/250x250-000000-80-0-0.jpg","dur":213,"rank":637451,"aoVivo":true,"k":"um degrau na escada","estado":"entrou"},{"id":14135570,"titulo":"Um Sonhador","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Sucessos","albumId":1295775,"capa":"https://cdn-images.dzcdn.net/images/cover/d5d5aceb63858ed272e0b8f12c010444/250x250-000000-80-0-0.jpg","dur":236,"rank":614223,"aoVivo":false,"k":"um sonhador","estado":"entrou"},{"id":89386997,"titulo":"Ainda Ontem Chorei de Saudade","artista":"Leonardo","grupo":"Leonardo","album":"Leonardo e Eduardo Costa no Cabaré (Ao Vivo)","albumId":9048927,"capa":"https://cdn-images.dzcdn.net/images/cover/15b205af860fa7f4650fa2d990d560b7/250x250-000000-80-0-0.jpg","dur":196,"rank":611423,"aoVivo":true,"k":"ainda ontem chorei de saudade","estado":"entrou"},{"id":3902616,"titulo":"Pense em mim","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Sonho por Sonho","albumId":364271,"capa":"https://cdn-images.dzcdn.net/images/cover/50ccd8ac284a89e2eb02515302e9ae9b/250x250-000000-80-0-0.jpg","dur":199,"rank":607981,"aoVivo":false,"k":"pense em mim","estado":"entrou"},{"id":4090985,"titulo":"É por você que canto","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Volume 3","albumId":381637,"capa":"https://cdn-images.dzcdn.net/images/cover/f95a89807928990a016deb16e28ce81f/250x250-000000-80-0-0.jpg","dur":232,"rank":599305,"aoVivo":false,"k":"e por voce que canto","estado":"entrou"},{"id":3902617,"titulo":"Horizonte azul","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Sonho por Sonho","albumId":364271,"capa":"https://cdn-images.dzcdn.net/images/cover/50ccd8ac284a89e2eb02515302e9ae9b/250x250-000000-80-0-0.jpg","dur":240,"rank":596523,"aoVivo":false,"k":"horizonte azul","estado":"entrou"},{"id":3902623,"titulo":"Não aprendi a dizer adeus","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Sonho por Sonho","albumId":364271,"capa":"https://cdn-images.dzcdn.net/images/cover/50ccd8ac284a89e2eb02515302e9ae9b/250x250-000000-80-0-0.jpg","dur":186,"rank":590616,"aoVivo":false,"k":"nao aprendi a dizer adeus","estado":"entrou"},{"id":89386995,"titulo":"Seu Amor Ainda é Tudo","artista":"Leonardo","grupo":"Leonardo","album":"Leonardo e Eduardo Costa no Cabaré (Ao Vivo)","albumId":9048927,"capa":"https://cdn-images.dzcdn.net/images/cover/15b205af860fa7f4650fa2d990d560b7/250x250-000000-80-0-0.jpg","dur":246,"rank":584305,"aoVivo":true,"k":"seu amor ainda e tudo","estado":"entrou"},{"id":136803622,"titulo":"Laço Aberto","artista":"Leonardo","grupo":"Leonardo","album":"Cabaré Night Club (Ao Vivo)","albumId":14643784,"capa":"https://cdn-images.dzcdn.net/images/cover/c1bcfafbd6804910cd98bb6e7ca98569/250x250-000000-80-0-0.jpg","dur":188,"rank":580671,"aoVivo":true,"k":"laco aberto","estado":"entrou"},{"id":4091012,"titulo":"Sublime renuncia","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Explosão de Desejos","albumId":381639,"capa":"https://cdn-images.dzcdn.net/images/cover/e1527dcecfcb4ce7171dc3270d7e3752/250x250-000000-80-0-0.jpg","dur":196,"rank":577405,"aoVivo":false,"k":"sublime renuncia","estado":"entrou"},{"id":3890808,"titulo":"Eu juro","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Volume 9","albumId":363349,"capa":"https://cdn-images.dzcdn.net/images/cover/4c392094dfb73b9be4bf2f34cc0279ef/250x250-000000-80-0-0.jpg","dur":254,"rank":569381,"aoVivo":false,"k":"eu juro","estado":"decidir"},{"id":89387007,"titulo":"Vestido de Seda","artista":"Leonardo","grupo":"Leonardo","album":"Leonardo e Eduardo Costa no Cabaré (Ao Vivo)","albumId":9048927,"capa":"https://cdn-images.dzcdn.net/images/cover/15b205af860fa7f4650fa2d990d560b7/250x250-000000-80-0-0.jpg","dur":148,"rank":568068,"aoVivo":true,"k":"vestido de seda","estado":"decidir"},{"id":13304705,"titulo":"Deixaria Tudo (Dejaria Todo)","artista":"Leonardo","grupo":"Leonardo","album":"Quero Colo","albumId":1219081,"capa":"https://cdn-images.dzcdn.net/images/cover/bce17e7417657de71d791cb52e604639/250x250-000000-80-0-0.jpg","dur":263,"rank":567902,"aoVivo":false,"k":"deixaria tudo","estado":"decidir"},{"id":89386999,"titulo":"Último Adeus","artista":"Leonardo","grupo":"Leonardo","album":"Leonardo e Eduardo Costa no Cabaré (Ao Vivo)","albumId":9048927,"capa":"https://cdn-images.dzcdn.net/images/cover/15b205af860fa7f4650fa2d990d560b7/250x250-000000-80-0-0.jpg","dur":227,"rank":555078,"aoVivo":true,"k":"ultimo adeus","estado":"decidir"},{"id":4091003,"titulo":"Talismã","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Volume 4","albumId":381638,"capa":"https://cdn-images.dzcdn.net/images/cover/db354ebd4c254d1ffd37b0a5729e04d4/250x250-000000-80-0-0.jpg","dur":258,"rank":550583,"aoVivo":false,"k":"talisma","estado":"decidir"},{"id":15410456,"titulo":"Cumade e Cumpade","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Um Sonhador","albumId":1423026,"capa":"https://cdn-images.dzcdn.net/images/cover/1ac6444da03b46ee39d78b3b7e1f1f03/250x250-000000-80-0-0.jpg","dur":194,"rank":549908,"aoVivo":false,"k":"cumade e cumpade","estado":"decidir"},{"id":3060832931,"titulo":"Temporal de amor","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Leandro & Leonardo","albumId":661563041,"capa":"https://cdn-images.dzcdn.net/images/cover/04020e1a3808835e2a3d2b0568362073/250x250-000000-80-0-0.jpg","dur":244,"rank":545390,"aoVivo":false,"k":"temporal de amor","estado":"decidir"},{"id":4103257,"titulo":"Rumo à Goiânia","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Bailão do Leandro e Leonardo","albumId":382591,"capa":"https://cdn-images.dzcdn.net/images/cover/56f8d2a136cdb6c9dfce7e0f20ec5f26/250x250-000000-80-0-0.jpg","dur":240,"rank":543577,"aoVivo":false,"k":"rumo a goiania","estado":"decidir"},{"id":136803650,"titulo":"Decida","artista":"Leonardo","grupo":"Leonardo","album":"Cabaré Night Club (Ao Vivo)","albumId":14643784,"capa":"https://cdn-images.dzcdn.net/images/cover/c1bcfafbd6804910cd98bb6e7ca98569/250x250-000000-80-0-0.jpg","dur":224,"rank":538434,"aoVivo":true,"k":"decida","estado":"decidir"},{"id":136803614,"titulo":"As Andorinhas","artista":"Leonardo","grupo":"Leonardo","album":"Cabaré Night Club (Ao Vivo)","albumId":14643784,"capa":"https://cdn-images.dzcdn.net/images/cover/c1bcfafbd6804910cd98bb6e7ca98569/250x250-000000-80-0-0.jpg","dur":198,"rank":530021,"aoVivo":true,"k":"as andorinhas","estado":"decidir"},{"id":3902620,"titulo":"Não olhe assim","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Sonho por Sonho","albumId":364271,"capa":"https://cdn-images.dzcdn.net/images/cover/50ccd8ac284a89e2eb02515302e9ae9b/250x250-000000-80-0-0.jpg","dur":197,"rank":529006,"aoVivo":false,"k":"nao olhe assim","estado":"decidir"},{"id":14578759,"titulo":"Baby Fala Pra Mim (Quelq'um M'a Dit)","artista":"Leonardo","grupo":"Leonardo","album":"Nada Mudou","albumId":1341236,"capa":"https://cdn-images.dzcdn.net/images/cover/91ccdb8a1449db0fb6faf570528b88c2/250x250-000000-80-0-0.jpg","dur":169,"rank":528413,"aoVivo":false,"k":"baby fala pra mim","estado":"decidir"},{"id":2387443835,"titulo":"Evidências","artista":"Leonardo","grupo":"Leonardo","album":"Cabaré Rouge, Vol.2 (Ao Vivo)","albumId":469926985,"capa":"https://cdn-images.dzcdn.net/images/cover/3d06d8e465612f9b033e2c3b25c35461/250x250-000000-80-0-0.jpg","dur":280,"rank":499387,"aoVivo":true,"k":"evidencias","estado":"decidir"},{"id":15410449,"titulo":"Deu Medo","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Um Sonhador","albumId":1423026,"capa":"https://cdn-images.dzcdn.net/images/cover/1ac6444da03b46ee39d78b3b7e1f1f03/250x250-000000-80-0-0.jpg","dur":252,"rank":498388,"aoVivo":false,"k":"deu medo","estado":"decidir"},{"id":89387023,"titulo":"Liguei Pra Dizer Que Te Amo","artista":"Leonardo","grupo":"Leonardo","album":"Leonardo e Eduardo Costa no Cabaré (Ao Vivo)","albumId":9048927,"capa":"https://cdn-images.dzcdn.net/images/cover/15b205af860fa7f4650fa2d990d560b7/250x250-000000-80-0-0.jpg","dur":190,"rank":494766,"aoVivo":true,"k":"liguei pra dizer que te amo","estado":"decidir"},{"id":75644368,"titulo":"Liga Lá em Casa","artista":"Leonardo","grupo":"Leonardo","album":"Leonardo 30 Anos (Ao Vivo)","albumId":7492178,"capa":"https://cdn-images.dzcdn.net/images/cover/ec2cf4ade7c26a3e3449dc3a9c72a079/250x250-000000-80-0-0.jpg","dur":230,"rank":493887,"aoVivo":true,"k":"liga la em casa","estado":"decidir"},{"id":89387005,"titulo":"Borbulhas de Amor (Tenho um Coração)","artista":"Leonardo","grupo":"Leonardo","album":"Leonardo e Eduardo Costa no Cabaré (Ao Vivo)","albumId":9048927,"capa":"https://cdn-images.dzcdn.net/images/cover/15b205af860fa7f4650fa2d990d560b7/250x250-000000-80-0-0.jpg","dur":213,"rank":487452,"aoVivo":true,"k":"borbulhas de amor","estado":"decidir"},{"id":15410450,"titulo":"Solidão Por Perto","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Um Sonhador","albumId":1423026,"capa":"https://cdn-images.dzcdn.net/images/cover/1ac6444da03b46ee39d78b3b7e1f1f03/250x250-000000-80-0-0.jpg","dur":246,"rank":485934,"aoVivo":false,"k":"solidao por perto","estado":"decidir"},{"id":3060832941,"titulo":"Esta noite foi maravilhosa (Wonderful Tonight)","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Leandro & Leonardo","albumId":661563041,"capa":"https://cdn-images.dzcdn.net/images/cover/04020e1a3808835e2a3d2b0568362073/250x250-000000-80-0-0.jpg","dur":221,"rank":481960,"aoVivo":false,"k":"esta noite foi maravilhosa","estado":"decidir"},{"id":15402477,"titulo":"Te Amo Demais","artista":"Leonardo","grupo":"Leonardo","album":"Te Amo Demais","albumId":1422378,"capa":"https://cdn-images.dzcdn.net/images/cover/5c19fd5eeca03ce8c583f5ae2b8a9440/250x250-000000-80-0-0.jpg","dur":195,"rank":479174,"aoVivo":false,"k":"te amo demais","estado":"decidir"},{"id":4103250,"titulo":"Mexe mexe","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Bailão do Leandro e Leonardo","albumId":382591,"capa":"https://cdn-images.dzcdn.net/images/cover/56f8d2a136cdb6c9dfce7e0f20ec5f26/250x250-000000-80-0-0.jpg","dur":195,"rank":466869,"aoVivo":false,"k":"mexe mexe","estado":"decidir"},{"id":89387001,"titulo":"Princesa","artista":"Leonardo","grupo":"Leonardo","album":"Leonardo e Eduardo Costa no Cabaré (Ao Vivo)","albumId":9048927,"capa":"https://cdn-images.dzcdn.net/images/cover/15b205af860fa7f4650fa2d990d560b7/250x250-000000-80-0-0.jpg","dur":226,"rank":461205,"aoVivo":true,"k":"princesa","estado":"decidir"},{"id":15410454,"titulo":"Amor Dividido","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Um Sonhador","albumId":1423026,"capa":"https://cdn-images.dzcdn.net/images/cover/1ac6444da03b46ee39d78b3b7e1f1f03/250x250-000000-80-0-0.jpg","dur":252,"rank":460915,"aoVivo":false,"k":"amor dividido","estado":"decidir"},{"id":126728025,"titulo":"Solidão","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"iCollection","albumId":13351611,"capa":"https://cdn-images.dzcdn.net/images/cover/b7ba4c6792a1f754d79d9ebf872c3abd/250x250-000000-80-0-0.jpg","dur":234,"rank":460372,"aoVivo":false,"k":"solidao","estado":"decidir"},{"id":3902615,"titulo":"Onde foi que eu errei","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Sonho por Sonho","albumId":364271,"capa":"https://cdn-images.dzcdn.net/images/cover/50ccd8ac284a89e2eb02515302e9ae9b/250x250-000000-80-0-0.jpg","dur":293,"rank":458432,"aoVivo":false,"k":"onde foi que eu errei","estado":"decidir"},{"id":89387019,"titulo":"Blusa Vermelha","artista":"Leonardo","grupo":"Leonardo","album":"Leonardo e Eduardo Costa no Cabaré (Ao Vivo)","albumId":9048927,"capa":"https://cdn-images.dzcdn.net/images/cover/15b205af860fa7f4650fa2d990d560b7/250x250-000000-80-0-0.jpg","dur":194,"rank":458045,"aoVivo":true,"k":"blusa vermelha","estado":"decidir"},{"id":3703607532,"titulo":"Amanhã","artista":"Leonardo","grupo":"Leonardo","album":"Uma História Sem Fim (Ao Vivo)","albumId":873128992,"capa":"https://cdn-images.dzcdn.net/images/cover/59abe1c18d8b2fb3a0fc8ea5775e053f/250x250-000000-80-0-0.jpg","dur":203,"rank":454788,"aoVivo":true,"k":"amanha","estado":"decidir"},{"id":112664180,"titulo":"Coração Bandido","artista":"Leonardo","grupo":"Leonardo","album":"A Arte De Leonardo","albumId":11674892,"capa":"https://cdn-images.dzcdn.net/images/cover/29ec4fa6f8ee60172d2d42bdfe292852/250x250-000000-80-0-0.jpg","dur":253,"rank":453302,"aoVivo":false,"k":"coracao bandido","estado":"decidir"},{"id":3902614,"titulo":"Sonho por sonho","artista":"Leandro & Leonardo","grupo":"Leonardo","album":"Sonho por Sonho","albumId":364271,"capa":"https://cdn-images.dzcdn.net/images/cover/50ccd8ac284a89e2eb02515302e9ae9b/250x250-000000-80-0-0.jpg","dur":242,"rank":449646,"aoVivo":false,"k":"sonho por sonho","estado":"decidir"},{"id":14578758,"titulo":"Beber, Beber","artista":"Leonardo","grupo":"Leonardo","album":"Nada Mudou","albumId":1341236,"capa":"https://cdn-images.dzcdn.net/images/cover/91ccdb8a1449db0fb6faf570528b88c2/250x250-000000-80-0-0.jpg","dur":216,"rank":448072,"aoVivo":false,"k":"beber beber","estado":"decidir"}]}]}}</script>
+<script>
+(function () {
+"use strict";
+// Regras de comparação de títulos e artistas.
+// Módulo PURO: sem import, só `export function`/`export const` no topo, sem APIs do Node.
+// O gerar-revisao embute este arquivo na página de revisão.
+
+const LIMITE_SIMILARIDADE = 0.88;
+
+const AO_VIVO = /ao vivo|live|ac[uú]stic/i;
+
+function semAcento(texto) {
+  return String(texto ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+function limparChave(texto) {
+  return texto
+    .replace(/\b(feat|ft|part)\.?\s.*$/, " ")
+    .replace(/&/g, " e ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** Chave de comparação de um título de música. */
+function chave(titulo) {
+  return limparChave(semAcento(titulo)
+    .replace(/\(.*?\)|\[.*?\]/g, " ")
+    .replace(/\s-\s.*$/, " "));
+}
+
+/** Chave de comparação de um nome de artista (não corta o que vem depois de " - "). */
+function chaveArtista(nome) {
+  return limparChave(semAcento(nome).replace(/\(.*?\)|\[.*?\]/g, " "));
+}
+
+/** Similaridade de 0 a 1 (Levenshtein normalizado pelo maior comprimento). */
+function similaridade(a, b) {
+  if (a === b) return 1;
+  const m = a.length, n = b.length;
+  let anterior = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const atual = [i];
+    for (let j = 1; j <= n; j++) {
+      atual[j] = Math.min(anterior[j] + 1, atual[j - 1] + 1, anterior[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    anterior = atual;
+  }
+  return 1 - anterior[n] / Math.max(m, n, 1);
+}
+
+/** Duas chaves representam a mesma música? */
+function parecida(a, b) {
+  return similaridade(a, b) >= LIMITE_SIMILARIDADE;
+}
+
+/** Faixa do Deezer é versão ao vivo/acústica? */
+function ehAoVivo(faixa) {
+  return AO_VIVO.test(faixa.title_version || "") || AO_VIVO.test(faixa.title || "") || AO_VIVO.test(faixa.album?.title || "");
+}
+
+/** Título junta várias músicas (pot-pourri)? */
+function ehPotPourri(titulo) {
+  return String(titulo).includes(" / ");
+}
+
+/** Nome de artista como consulta de busca no Deezer: sem "&" e sem o "e" entre nomes (com eles o Deezer acha menos). */
+function consultaDeArtista(nome) {
+  return String(nome).replace(/&/g, " ").replace(/\s+e\s+/gi, " ").replace(/\s+/g, " ").trim();
+}
+
+// Código compacto das escolhas, que viaja dentro da mensagem do WhatsApp.
+// Módulo PURO (roda no Node 26 e no Chrome): sem import, só `export function`/`export const` no topo.
+// Formato: "PLAYLIST1." + base64 padrão (com + e /, sem =) de deflate-raw(JSON).
+// Não usa base64url porque o WhatsApp usa _ para itálico.
+
+const PREFIXO_CODIGO = "PLAYLIST1.";
+
+function codigoParaBase64(bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin).replace(/=+$/, "");
+}
+
+function codigoDeBase64(texto) {
+  const completo = texto + "===".slice((texto.length + 3) % 4);
+  return Uint8Array.from(atob(completo), c => c.charCodeAt(0));
+}
+
+/** Codifica um objeto em código compacto. */
+async function codificar(obj) {
+  const fluxo = new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+  return PREFIXO_CODIGO + codigoParaBase64(new Uint8Array(await new Response(fluxo).arrayBuffer()));
+}
+
+/** Acha um código compacto em qualquer ponto do texto e decodifica. Devolve null se não achar ou não for válido. */
+async function decodificar(texto) {
+  const achado = String(texto ?? "").match(/PLAYLIST1\.([A-Za-z0-9+/]+)/);
+  if (!achado) return null;
+  try {
+    const fluxo = new Blob([codigoDeBase64(achado[1])]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    const obj = JSON.parse(await new Response(fluxo).text());
+    return obj && typeof obj.v === "number" && Array.isArray(obj.a) ? obj : null;
+  } catch {
+    return null;
+  }
+}
+
+// Estado da revisão: mover faixas, contar, e converter de/para o arquivo de decisão e o código compacto.
+// Módulo PURO, embutido na página. Só importa de outros módulos puros; o gerar-revisao remove as linhas de import.
+
+/**
+ * @typedef {{id:number, titulo:string, artista:string, grupo:string, album:string, albumId:number|null, capa:string,
+ *   dur:number, rank:number, aoVivo:boolean, k:string, estado:"entrou"|"decidir"|"saiu", adicionada?:true}} Faixa
+ */
+
+const ESTADOS_REVISAO = ["entrou", "decidir", "saiu"];
+
+/** Estado inicial da revisão a partir do candidatos.json (cópia profunda). */
+function estadoInicial(candidatos) {
+  return {
+    revisaoId: candidatos.revisaoId,
+    meta: candidatos.meta,
+    artistas: candidatos.artistas.map(a => ({
+      nome: a.nome, ids: [...a.ids], alvo: a.alvo, revisado: !!a.revisado, faixas: a.faixas.map(f => ({ ...f })),
+    })),
+  };
+}
+
+/** Move a faixa para outro estado; sem antesDeId, vai para o fim das que estão no novo estado. */
+function mover(artista, faixa, novoEstado, antesDeId = null) {
+  const lista = artista.faixas;
+  const de = faixa.estado, posicao = lista.indexOf(faixa);
+  lista.splice(posicao, 1);
+  faixa.estado = novoEstado;
+  const alvo = antesDeId != null ? lista.findIndex(x => x.id === antesDeId) : -1;
+  if (alvo >= 0) lista.splice(alvo, 0, faixa);
+  else {
+    // fim do bloco do novo estado; se ele estiver vazio, depois dos estados que vêm antes (entrou, decidir, saiu)
+    const ordem = ESTADOS_REVISAO.indexOf(novoEstado);
+    let ultima = -1;
+    lista.forEach((x, i) => { if (ESTADOS_REVISAO.indexOf(x.estado) <= ordem) ultima = i; });
+    lista.splice(ultima + 1, 0, faixa);
+  }
+  return {
+    desfazer() {
+      lista.splice(lista.indexOf(faixa), 1);
+      faixa.estado = de;
+      lista.splice(posicao, 0, faixa);
+    },
+  };
+}
+
+function contar(artista) {
+  const c = { entrou: 0, decidir: 0, saiu: 0 };
+  for (const f of artista.faixas) c[f.estado]++;
+  return c;
+}
+
+function totais(estado) {
+  const entrou = estado.artistas.flatMap(a => a.faixas.filter(f => f.estado === "entrou"));
+  return { faixas: entrou.length, seg: entrou.reduce((s, f) => s + f.dur, 0) };
+}
+
+/** Arquivo de decisão, formato 1 (spec §7.5). */
+function paraDecisao(estado, quem = null) {
+  return {
+    formato: 1, revisaoId: estado.revisaoId, criadoEm: new Date().toISOString(), revisadoPor: quem || null, meta: estado.meta,
+    artistas: estado.artistas.map(a => {
+      let ordem = 0;
+      return {
+        nome: a.nome, revisado: a.revisado,
+        faixas: a.faixas.map(f => ({
+          deezerId: f.id, titulo: f.titulo, artista: f.artista, album: f.album, albumId: f.albumId ?? null,
+          duracaoSeg: f.dur, aoVivo: !!f.aoVivo, estado: f.estado, ordem: f.estado === "entrou" ? ++ordem : null,
+        })),
+      };
+    }),
+  };
+}
+
+/** Objeto que vai no código compacto (spec §7.3, com `n` = nomes dos artistas). */
+function paraCodigoObj(estado, quem = null) {
+  const x = {};
+  const a = estado.artistas.map(art => {
+    for (const f of art.faixas) {
+      if (f.adicionada && f.estado !== "decidir") x[f.id] = [f.titulo, f.artista, f.album, f.albumId ?? null, f.dur];
+    }
+    return [art.revisado ? 1 : 0, art.faixas.filter(f => f.estado === "entrou").map(f => f.id), art.faixas.filter(f => f.estado === "saiu").map(f => f.id)];
+  });
+  return { v: 1, r: estado.revisaoId, p: quem || "", t: Date.now(), n: estado.artistas.map(art => art.nome), a, x };
+}
+
+/** Converte o objeto do código ou a decisão formato 1 para a forma usada por `aplicar`. */
+function normalizarDecisao(dado, estado) {
+  if (typeof dado.v === "number") {
+    const extras = {};
+    for (const [id, [titulo, artista, album, albumId, duracaoSeg]] of Object.entries(dado.x || {})) {
+      extras[id] = { titulo, artista, album, albumId, duracaoSeg, aoVivo: false };
+    }
+    const porIndice = (i) => {
+      const d = dado.a[i];
+      return d ? { revisado: !!d[0], entrou: d[1], saiu: d[2] } : null;
+    };
+    const artistas = estado.artistas.map((art, i) => {
+      if (!dado.n) return porIndice(i);
+      const j = dado.n.indexOf(art.nome);
+      return j >= 0 ? porIndice(j) : null;
+    });
+    return { quem: dado.p || null, quando: dado.t ?? null, artistas, extras };
+  }
+  const extras = {};
+  const artistas = estado.artistas.map(art => {
+    const d = dado.artistas.find(x => x.nome === art.nome);
+    if (!d) return null;
+    for (const f of d.faixas) extras[f.deezerId] = { titulo: f.titulo, artista: f.artista, album: f.album, albumId: f.albumId ?? null, duracaoSeg: f.duracaoSeg, aoVivo: !!f.aoVivo };
+    return {
+      revisado: !!d.revisado,
+      entrou: d.faixas.filter(f => f.estado === "entrou").sort((p, q) => p.ordem - q.ordem).map(f => f.deezerId),
+      saiu: d.faixas.filter(f => f.estado === "saiu").map(f => f.deezerId),
+    };
+  });
+  return { quem: dado.revisadoPor || null, quando: dado.criadoEm ?? null, artistas, extras };
+}
+
+/** Quantas faixas mudariam de estado (ou entrariam como novas) se `n` fosse aplicada. */
+function diferencas(estado, n) {
+  let muda = 0;
+  n.artistas.forEach((d, i) => {
+    if (!d) return;
+    const a = estado.artistas[i];
+    const alvo = new Map([...d.entrou.map(id => [id, "entrou"]), ...d.saiu.map(id => [id, "saiu"])]);
+    for (const f of a.faixas) if ((alvo.get(f.id) || "decidir") !== f.estado) muda++;
+    alvo.forEach((_, id) => { if (!a.faixas.some(f => f.id === id)) muda++; });
+  });
+  return muda;
+}
+
+/**
+ * Aplica a decisão normalizada. Cada artista fica [entrou na ordem, decidir na ordem antiga, saiu].
+ * Faixas desconhecidas vêm de `n.extras` ou de `buscarFaixa(id, nomeArtista)`; se nenhum achar, são descartadas.
+ */
+function aplicar(estado, n, buscarFaixa) {
+  n.artistas.forEach((d, i) => {
+    if (!d) return;
+    const a = estado.artistas[i];
+    const porId = new Map(a.faixas.map(f => [f.id, f]));
+    const pegar = id => {
+      if (porId.has(id)) return porId.get(id);
+      const x = n.extras[id];
+      const f = x
+        ? { id, titulo: x.titulo, artista: x.artista, grupo: a.nome, album: x.album, albumId: x.albumId ?? null, capa: "", dur: x.duracaoSeg, rank: 0, aoVivo: !!x.aoVivo, k: chave(x.titulo) }
+        : buscarFaixa(id, a.nome);
+      return f ? { ...f, grupo: a.nome, adicionada: true } : null;
+    };
+    const usados = new Set([...d.entrou, ...d.saiu]);
+    const entrou = d.entrou.map(pegar).filter(Boolean).map(f => Object.assign(f, { estado: "entrou" }));
+    const saiu = d.saiu.map(pegar).filter(Boolean).map(f => Object.assign(f, { estado: "saiu" }));
+    const decidir = a.faixas.filter(f => !usados.has(f.id) && !f.adicionada).map(f => Object.assign(f, { estado: "decidir" }));
+    a.faixas = [...entrou, ...decidir, ...saiu];
+    a.revisado = d.revisado;
+  });
+}
+
+/**
+ * Consultas para "Adicionar música": o texto sozinho traz o mundo todo e quase nunca o artista,
+ * então vai uma consulta por nome de perfil do grupo (o da lista e os nomes reais das faixas, ex.: época de dupla).
+ */
+function consultasDeBusca(artista, texto) {
+  const t = String(texto).trim();
+  if (!t) return [];
+  const vistos = new Set(), consultas = [];
+  for (const nome of [artista.nome, ...artista.faixas.map(f => f.artista)]) {
+    if (!nome || vistos.has(chaveArtista(nome))) continue;
+    vistos.add(chaveArtista(nome));
+    consultas.push(`${t} ${consultaDeArtista(nome)}`);
+  }
+  return consultas;
+}
+
+/** Resultados da busca do Deezer: primeiro os que têm o texto no título (sem acento/caixa), depois por popularidade. */
+function ordenarResultados(faixas, texto) {
+  const alvo = chave(texto);
+  const temNoTitulo = t => (alvo && chave(t.title_short || t.title).includes(alvo) ? 1 : 0);
+  return [...faixas].sort((a, b) => temNoTitulo(b) - temNoTitulo(a) || (b.rank || 0) - (a.rank || 0));
+}
+
+// Tela da revisão (DOM). Roda dentro da página gerada, no mesmo escopo dos módulos puros
+// (regras.js, codigo.js, revisao-logica.js). Não declarar nomes que já existem neles.
+
+const DADOS = JSON.parse(document.getElementById("dados").textContent);
+const CANDIDATOS = DADOS.candidatos;
+const CHAVE_LOCAL = "revisao:" + CANDIDATOS.revisaoId;
+
+/* ===== Ícones ===== */
+const P = {
+  play: "M8 5v14l11-7z",
+  pausa: "M7 5h4v14H7zM13 5h4v14h-4z",
+  check: "M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z",
+  x: "M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z",
+  mais: "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z",
+  pasta: "M20 6h-8l-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm0 12H4V8h16v10z",
+  baixar: "M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z",
+  enviar: "M2 21 23 12 2 3v7l15 2-15 2z",
+  compartilhar: "M18 16.1c-.8 0-1.5.3-2 .8l-7.1-4.2c.1-.2.1-.5.1-.7s0-.5-.1-.7L16 7.2c.5.5 1.2.8 2 .8 1.7 0 3-1.3 3-3s-1.3-3-3-3-3 1.3-3 3c0 .2 0 .5.1.7L8 9.8C7.5 9.3 6.8 9 6 9c-1.7 0-3 1.3-3 3s1.3 3 3 3c.8 0 1.5-.3 2-.8l7.1 4.2c-.1.2-.1.4-.1.6 0 1.6 1.3 2.9 2.9 2.9s2.9-1.3 2.9-2.9-1.2-2.9-2.8-2.9z",
+  desfazer: "M12.5 8c-2.65 0-5.05 1-6.9 2.6L2 7v9h9l-3.62-3.62A7.95 7.95 0 0 1 12.5 10c3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 10.53 17.15 8 12.5 8z",
+  seta: "M12 4l-1.4 1.4 5.6 5.6H4v2h12.2l-5.6 5.6L12 20l8-8z",
+  setaEsq: "M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z",
+  busca: "M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z",
+  duvida: "M11 18h2v-2h-2v2zm1-16a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 4 0c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5a4 4 0 0 0-4-4z",
+  nota: "M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z",
+  relogio: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7V7z",
+};
+const ic = n => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const IC_YTMUSIC = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#FF0000"/><circle cx="12" cy="12" r="6.6" fill="none" stroke="#fff" stroke-width="1.3"/><path d="M10 8.9v6.2l5.2-3.1z" fill="#fff"/></svg>`;
+const ROTULOS = {
+  entrou: { rotulo: "Entraram", icone: "check" },
+  decidir: { rotulo: "A decidir", icone: "duvida" },
+  saiu: { rotulo: "Saíram", icone: "x" },
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const hm = s => `${Math.floor(s / 3600)}h${String(Math.floor(s % 3600 / 60)).padStart(2, "0")}`;
+const ehCelular = () => matchMedia("(max-width: 767px)").matches;
+const slug = s => (s || "playlist").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "playlist";
+
+document.title = DADOS.titulo;
+$("titulo-pagina").textContent = DADOS.titulo;
+$("ic-titulo").innerHTML = ic("nota");
+$("ic-busca").innerHTML = ic("busca");
+$("busca-fechar").innerHTML = ic("x");
+$("carregar").innerHTML = ic("pasta") + "<span>Abrir decisão</span>";
+$("baixar").innerHTML = ic("baixar") + "<span>Salvar arquivo</span>";
+$("mandar").innerHTML = ic("compartilhar") + "<span>Mandar revisão</span>";
+$("enviar").innerHTML = ic("enviar") + "<span>Enviar escolhas</span>";
+
+/* ===== Deezer via JSONP (a API não libera CORS) ===== */
+let seqJsonp = 0;
+function deezer(caminho) {
+  return new Promise((ok, falha) => {
+    const cb = "dz" + (++seqJsonp) + "_" + Date.now(), s = document.createElement("script");
+    const fim = () => { delete window[cb]; s.remove(); };
+    window[cb] = d => { fim(); d && d.error ? falha(new Error(d.error.message || "Deezer")) : ok(d); };
+    s.onerror = () => { fim(); falha(new Error("rede")); };
+    s.src = "https://api.deezer.com/" + caminho + (caminho.includes("?") ? "&" : "?") + "output=jsonp&callback=" + cb;
+    document.head.append(s);
+  });
+}
+function faixaDoDeezer(t, grupo) {
+  const titulo = t.title_short || t.title;
+  return { id: t.id, titulo, artista: t.artist.name.trim(), grupo, album: t.album.title, albumId: t.album.id ?? null,
+    capa: t.album.cover_medium || "", dur: t.duration, rank: t.rank || 0, aoVivo: ehAoVivo(t), k: chave(titulo) };
+}
+
+/* ===== Estado ===== */
+let estado, atual = 0, abaCelular = "decidir", chegouId = null, tocandoId = null;
+const salvarLocal = () => {
+  try { localStorage.setItem(CHAVE_LOCAL, JSON.stringify({ geradoEm: DADOS.geradoEm, estado })); } catch { /* sem espaço/privado: segue sem salvar */ }
+};
+const artistaAtual = () => estado.artistas[atual];
+
+function carregarEstado() {
+  const novo = estadoInicial(CANDIDATOS);
+  let guardado = null;
+  try { guardado = JSON.parse(localStorage.getItem(CHAVE_LOCAL) || "null"); } catch { guardado = null; }
+  if (!guardado || !guardado.estado) return { estado: novo, tinhaSalvo: false };
+  if (guardado.geradoEm === DADOS.geradoEm) return { estado: guardado.estado, tinhaSalvo: true };
+  // página republicada com outra lista: reaplica as escolhas salvas na lista nova
+  aplicar(novo, normalizarDecisao(paraDecisao(guardado.estado), novo), () => null);
+  return { estado: novo, tinhaSalvo: true };
+}
+
+/* ===== Desenho ===== */
+function desenhar() {
+  const t = totais(estado);
+  $("total").textContent = `${t.faixas} faixas · ${hm(t.seg)}`;
+  $("meta-barra").style.width = Math.min(100, t.seg / estado.meta * 100) + "%";
+  const revisados = estado.artistas.filter(a => a.revisado).length;
+  $("meta-rotulo").innerHTML = `${ic("relogio")}<span>${Math.round(t.seg / estado.meta * 100)}% da meta de ${hm(estado.meta)} · ${revisados} de ${estado.artistas.length} artistas revisados</span>`;
+
+  const etapas = $("etapas");
+  etapas.innerHTML = "";
+  estado.artistas.forEach((a, i) => {
+    const b = document.createElement("button");
+    b.className = "etapa" + (i === atual ? " ativa" : "");
+    b.innerHTML = `${esc(a.nome)} · ${contar(a).entrou}/${a.alvo}${a.revisado ? `<span class="ok" title="Revisado">${ic("check")}</span>` : ""}`;
+    b.onclick = () => { atual = i; fecharBusca(); desenhar(); };
+    etapas.append(b);
+  });
+  etapas.querySelector(".ativa")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+
+  const a = artistaAtual(), c = contar(a);
+  const barra = $("barra-artista");
+  barra.innerHTML = `<h2>${esc(a.nome)}</h2>
+    <div class="contadores">${Object.entries(ROTULOS).map(([e, x]) => `<span class="contador ${e}" title="${x.rotulo}">${ic(x.icone)}${c[e]}</span>`).join("")}</div>
+    <div class="acoes-artista">
+      <button class="btn com-icone" id="b-adicionar">${ic("busca")}Adicionar música</button>
+      <button class="btn verde com-icone" id="b-revisado">${ic("check")}${a.revisado ? "Revisado · próximo" : "Pronto, próximo artista"}${ic("seta")}</button>
+    </div>`;
+  $("b-adicionar").onclick = alternarBusca;
+  $("b-revisado").onclick = () => {
+    a.revisado = true; salvarLocal();
+    const prox = estado.artistas.findIndex((x, i) => i > atual && !x.revisado);
+    atual = prox >= 0 ? prox : estado.artistas.findIndex(x => !x.revisado);
+    if (atual < 0) { atual = estado.artistas.length - 1; aviso(`${ic("check")}<span>Todos revisados! Agora é só tocar em “Enviar escolhas”.</span>`); }
+    abaCelular = "decidir"; fecharBusca(); desenhar(); scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const abas = $("abas");
+  abas.innerHTML = "";
+  for (const [e, x] of Object.entries(ROTULOS)) {
+    const b = document.createElement("button");
+    b.className = "aba com-icone" + (abaCelular === e ? " ativa" : "");
+    b.dataset.e = e;
+    b.innerHTML = `${ic(x.icone)}<span>${x.rotulo} (${c[e]})</span>`;
+    b.onclick = () => { abaCelular = e; desenhar(); };
+    abas.append(b);
+  }
+
+  const DICAS = {
+    decidir: `${ic("setaEsq")} sai · arraste · entra ${ic("seta")}`,
+    entrou: `${ic("setaEsq")} arraste pra esquerda pra tirar`,
+    saiu: `arraste pra direita pra voltar ${ic("seta")}`,
+  };
+  const colunas = $("colunas");
+  colunas.innerHTML = "";
+  for (const [e, x] of Object.entries(ROTULOS)) {
+    const col = document.createElement("div");
+    col.className = "coluna" + (abaCelular === e ? " visivel" : "");
+    col.dataset.estado = e;
+    col.innerHTML = `<h3><span class="bola">${ic(x.icone)}</span><span>${x.rotulo}</span><span class="n">${c[e]}</span></h3><div class="dica">${DICAS[e]}</div>`;
+    const lista = a.faixas.filter(f => f.estado === e);
+    if (!lista.length) col.insertAdjacentHTML("beforeend", `<div class="vazia">${e === "decidir" ? "Tudo decidido 👍" : e === "entrou" ? "Arraste músicas pra cá" : "Nenhuma música saiu"}</div>`);
+    lista.forEach((f, i) => col.append(cartao(f, e === "entrou" ? i + 1 : null)));
+    ligarSoltar(col);
+    colunas.append(col);
+  }
+  chegouId = null;
+}
+
+function cartao(f, ordem) {
+  const el = document.createElement("div");
+  el.className = `cartao e-${f.estado}` + (tocandoId === f.id ? " tocando" : "") + (chegouId === f.id ? " chegou" : "");
+  el.dataset.id = f.id;
+  el.innerHTML = `<div class="capa-caixa">${f.capa ? `<img class="capa" src="${esc(f.capa)}" alt="" draggable="false">` : `<div class="capa"></div>`}${ordem ? `<span class="ordem">${ordem}</span>` : ""}</div>
+    <div><div class="titulo"><span class="titulo-texto">${esc(f.titulo)}</span>${
+      f.artista !== f.grupo ? `<span class="tag epoca">época ${esc(f.artista)}</span>` : ""}${
+      f.aoVivo ? `<span class="tag aovivo">ao vivo</span>` : ""}</div>
+      <div class="info">${esc(f.artista)} · ${mmss(f.dur)}<br>${esc(f.album)}</div></div>
+    <div class="mini"></div><div class="progresso"><div></div></div>`;
+  const mini = el.querySelector(".mini");
+  const botao = (cls, icone, tit, fn) => {
+    const b = document.createElement("button");
+    b.className = cls; b.innerHTML = icone; b.title = tit; b.setAttribute("aria-label", tit); b.onclick = fn;
+    mini.append(b);
+  };
+  botao("play", ic(tocandoId === f.id ? "pausa" : "play"), tocandoId === f.id ? "Parar" : "Ouvir 30 segundos", () => tocar(f));
+  const yt = document.createElement("a");
+  yt.className = "yt"; yt.innerHTML = IC_YTMUSIC; yt.title = "Ouvir a música inteira no YouTube Music (abre em outra aba)";
+  yt.setAttribute("aria-label", yt.title); yt.target = "_blank"; yt.rel = "noopener noreferrer";
+  yt.href = "https://music.youtube.com/search?q=" + encodeURIComponent(`${f.artista} ${f.titulo}`);
+  mini.append(yt);
+  if (f.estado === "decidir") {
+    botao("sim", ic("check"), "Entra na playlist", () => moverNaTela(f, "entrou"));
+    botao("nao", ic("x"), "Sai da playlist", () => moverNaTela(f, "saiu"));
+  }
+  if (f.estado === "entrou") botao("nao", ic("x"), "Tirar da playlist", () => moverNaTela(f, "saiu"));
+  if (f.estado === "saiu") botao("sim", ic("check"), "Voltar pra playlist", () => moverNaTela(f, "entrou"));
+  if (f.estado !== "busca") { if (ehCelular()) ligarDeslize(el, f); else ligarArrastar(el, f); }
+  return el;
+}
+
+function moverNaTela(f, novo, antesDeId = null, silencioso = false) {
+  const de = f.estado;
+  const { desfazer } = mover(artistaAtual(), f, novo, antesDeId);
+  chegouId = f.id;
+  salvarLocal(); desenhar();
+  if (silencioso || de === novo) return;
+  const icone = novo === "entrou" ? ic("check") : novo === "saiu" ? ic("x") : ic("duvida");
+  aviso(`${icone}<span>“${esc(f.titulo)}” → ${ROTULOS[novo].rotulo}</span>`, () => { desfazer(); chegouId = f.id; salvarLocal(); desenhar(); });
+}
+
+/* ===== Arrastar (computador) ===== */
+let arrastado = null;
+function ligarArrastar(el, f) {
+  el.draggable = true;
+  el.addEventListener("dragstart", ev => { arrastado = f; el.classList.add("arrastando"); ev.dataTransfer.effectAllowed = "move"; });
+  el.addEventListener("dragend", () => { arrastado = null; el.classList.remove("arrastando"); limparLinha(); });
+}
+function limparLinha() {
+  document.querySelectorAll(".linha-insercao").forEach(x => x.remove());
+  document.querySelectorAll(".coluna.alvo").forEach(x => x.classList.remove("alvo"));
+}
+function cartaoDepois(col, y) {
+  return [...col.querySelectorAll(".cartao:not(.arrastando)")].find(c => { const r = c.getBoundingClientRect(); return y < r.top + r.height / 2; });
+}
+function ligarSoltar(col) {
+  col.addEventListener("dragover", ev => {
+    if (!arrastado) return;
+    ev.preventDefault(); limparLinha(); col.classList.add("alvo");
+    const linha = document.createElement("div"); linha.className = "linha-insercao";
+    const depois = cartaoDepois(col, ev.clientY);
+    depois ? col.insertBefore(linha, depois) : col.append(linha);
+  });
+  col.addEventListener("dragleave", ev => { if (!col.contains(ev.relatedTarget)) limparLinha(); });
+  col.addEventListener("drop", ev => {
+    ev.preventDefault(); if (!arrastado) return;
+    const depois = cartaoDepois(col, ev.clientY);
+    const f = arrastado; arrastado = null; limparLinha();
+    moverNaTela(f, col.dataset.estado, depois ? Number(depois.dataset.id) : null);
+  });
+}
+
+/* ===== Deslizar (celular) ===== */
+function ligarDeslize(el, f) {
+  let x0 = null, y0 = 0, dx = 0, fundo = null;
+  el.addEventListener("pointerdown", ev => { if (ev.target.closest("button, a")) return; x0 = ev.clientX; y0 = ev.clientY; dx = 0; });
+  el.addEventListener("pointermove", ev => {
+    if (x0 == null) return;
+    dx = ev.clientX - x0;
+    if (Math.abs(ev.clientY - y0) > 30 && Math.abs(dx) < 30) { x0 = null; return; }
+    if (Math.abs(dx) < 10) return;
+    el.setPointerCapture(ev.pointerId);
+    el.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`;
+    const vai = dx > 0 ? (f.estado === "entrou" ? null : "entrou") : (f.estado === "saiu" ? null : "saiu");
+    if (!fundo) { fundo = document.createElement("div"); fundo.className = "fundo-swipe"; el.prepend(fundo); }
+    fundo.style.background = vai === "entrou" ? "var(--verde-claro)" : vai === "saiu" ? "var(--vermelho-claro)" : "transparent";
+    fundo.style.color = vai === "entrou" ? "var(--verde)" : "var(--vermelho)";
+    fundo.style.justifyContent = dx > 0 ? "flex-start" : "flex-end";
+    fundo.innerHTML = Math.abs(dx) > 90 && vai ? (vai === "entrou" ? `${ic("check")} Entra` : `Sai ${ic("x")}`) : "";
+  });
+  const soltar = () => {
+    if (x0 == null) return;
+    x0 = null;
+    const vai = dx > 90 ? "entrou" : dx < -90 ? "saiu" : null;
+    if (vai && vai !== f.estado) {
+      el.style.transition = "transform .18s"; el.style.transform = `translateX(${dx > 0 ? 120 : -120}%)`;
+      setTimeout(() => moverNaTela(f, vai), 170);
+    } else { el.style.transform = ""; fundo && fundo.remove(); fundo = null; }
+  };
+  el.addEventListener("pointerup", soltar);
+  el.addEventListener("pointercancel", soltar);
+}
+
+/* ===== Prévia de 30s ===== */
+const audio = new Audio();
+function parar() { audio.pause(); tocandoId = null; desenhar(); }
+async function tocar(f) {
+  if (tocandoId === f.id) return parar();
+  try {
+    const t = await deezer(`track/${f.id}`); // o link da prévia vence em ~1 dia: pega um novo na hora
+    if (!t.preview) return aviso("<span>Essa música não tem prévia. Toque no ícone do YouTube Music.</span>");
+    audio.src = t.preview; tocandoId = f.id; desenhar(); await audio.play();
+  } catch { aviso("<span>Não consegui tocar. Está com internet?</span>"); }
+}
+audio.ontimeupdate = () => {
+  const b = document.querySelector(".cartao.tocando .progresso > div");
+  if (b && audio.duration) b.style.width = (audio.currentTime / audio.duration * 100) + "%";
+};
+audio.onended = parar;
+
+/* ===== Adicionar música ===== */
+let buscaTimer = null;
+function alternarBusca() { const b = $("busca"); b.classList.toggle("aberta"); if (b.classList.contains("aberta")) $("busca-texto").focus(); }
+function fecharBusca() { $("busca").classList.remove("aberta"); $("busca-resultados").innerHTML = ""; $("busca-texto").value = ""; }
+$("busca-fechar").onclick = fecharBusca;
+$("busca-texto").addEventListener("input", ev => {
+  clearTimeout(buscaTimer);
+  const q = ev.target.value.trim(), res = $("busca-resultados");
+  if (q.length < 2) { res.innerHTML = ""; return; }
+  res.innerHTML = `<div class="vazia">Procurando…</div>`;
+  buscaTimer = setTimeout(async () => {
+    const a = artistaAtual();
+    const respostas = await Promise.allSettled(consultasDeBusca(a, q).map(c => deezer(`search?q=${encodeURIComponent(c)}&limit=50`)));
+    if (!respostas.some(r => r.status === "fulfilled")) { res.innerHTML = `<div class="vazia">Sem internet?</div>`; return; }
+    const porId = new Map();
+    for (const r of respostas) for (const t of (r.value && r.value.data) || []) if (a.ids.includes(t.artist.id)) porId.set(t.id, t);
+    const achadas = ordenarResultados([...porId.values()], q).slice(0, 8);
+    res.innerHTML = achadas.length ? "" : `<div class="vazia">Nada de ${esc(a.nome)} com esse nome.</div>`;
+    for (const t of achadas) {
+      const f = faixaDoDeezer(t, a.nome);
+      const igual = a.faixas.find(x => parecida(x.k, f.k));
+      const el = cartao({ ...f, estado: "busca" });
+      const b = document.createElement("button");
+      b.className = "sim"; b.innerHTML = ic("mais"); b.title = "Colocar na playlist";
+      b.onclick = () => {
+        if (igual && igual.estado === "entrou") return aviso(`<span>“${esc(igual.titulo)}” já está na playlist.</span>`);
+        if (igual) { moverNaTela(igual, "entrou", null, true); return aviso(`${ic("check")}<span>“${esc(igual.titulo)}” já era candidata — foi pra Entraram.</span>`); }
+        const nova = { ...f, estado: "decidir", adicionada: true };
+        a.faixas.push(nova);
+        moverNaTela(nova, "entrou", null, true);
+        aviso(`${ic("check")}<span>“${esc(f.titulo)}” entrou na playlist.</span>`);
+      };
+      el.querySelector(".mini").append(b);
+      res.append(el);
+    }
+  }, 350);
+});
+
+/* ===== Enviar escolhas ===== */
+function mensagemEscolhas(quem, cod) {
+  const t = totais(estado);
+  const porArtista = estado.artistas.map(a => `• ${a.nome}: ${contar(a).entrou}`).join("\n");
+  return `🎵 *${DADOS.titulo} — escolhas*\n` + (quem ? `👤 Revisado por: ${quem}\n` : "") +
+    `✅ ${t.faixas} músicas · ${hm(t.seg)}\n\n${porArtista}\n\n` +
+    `Pra abrir: na página, toque em "Abrir decisão" e cole esta mensagem inteira.\n\n${cod}`;
+}
+const arquivoDecisao = quem => new File([JSON.stringify(paraDecisao(estado, quem), null, 2)], `decisao-${slug(quem)}.txt`, { type: "text/plain" });
+const abrirWhatsApp = texto => window.open("https://wa.me/?text=" + encodeURIComponent(texto), "_blank");
+
+$("enviar").onclick = () => { $("modal-enviar-titulo").innerHTML = ic("enviar") + "Enviar escolhas"; $("modal-enviar").classList.add("aberto"); $("quem").focus(); };
+$("fechar-enviar").onclick = () => $("modal-enviar").classList.remove("aberto");
+$("mandar-zap").onclick = async () => {
+  const quem = $("quem").value.trim();
+  const texto = mensagemEscolhas(quem, await codificar(paraCodigoObj(estado, quem)));
+  const arq = arquivoDecisao(quem);
+  $("modal-enviar").classList.remove("aberto");
+  if (navigator.canShare && navigator.canShare({ files: [arq] })) {
+    try { await navigator.share({ files: [arq], text: texto }); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  abrirWhatsApp(texto); // plano B: a mensagem leva o código com todas as escolhas
+};
+
+/* ===== Mandar a revisão pra alguém ===== */
+$("mandar").onclick = () => { $("modal-mandar-titulo").innerHTML = ic("compartilhar") + "Mandar a revisão pra alguém"; $("modal-mandar").classList.add("aberto"); };
+$("fechar-mandar").onclick = () => $("modal-mandar").classList.remove("aberto");
+$("mandar-link").onclick = async () => {
+  let url = location.href.split("#")[0];
+  if ($("com-escolhas").checked) url += "#d=" + encodeURIComponent(await codificar(paraCodigoObj(estado)));
+  const texto = `🎵 ${DADOS.titulo}: ouve as prévias e escolhe as músicas. Quando terminar, toca em "Enviar escolhas".`;
+  $("modal-mandar").classList.remove("aberto");
+  if (navigator.share) {
+    try { await navigator.share({ url, text: texto }); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  abrirWhatsApp(`${texto}\n${url}`);
+};
+
+/* ===== Abrir decisão (mensagem colada ou arquivo) ===== */
+$("carregar").onclick = () => { $("modal-abrir-titulo").innerHTML = ic("pasta") + "Abrir decisão"; $("colar").value = ""; $("modal-abrir").classList.add("aberto"); };
+$("fechar-abrir").onclick = () => $("modal-abrir").classList.remove("aberto");
+$("escolher-arquivo").onclick = () => $("arquivo").click();
+$("usar-colado").onclick = () => abrirTexto($("colar").value);
+$("arquivo").onchange = async ev => {
+  const arq = ev.target.files[0]; ev.target.value = "";
+  if (arq) abrirTexto(await arq.text());
+};
+
+async function lerTextoDecisao(txt) {
+  try {
+    const d = JSON.parse(String(txt).trim());
+    if (d && d.formato === 1) return normalizarDecisao(d, estado);
+  } catch { /* não é JSON: tenta o código */ }
+  const c = await decodificar(txt);
+  return c ? normalizarDecisao(c, estado) : null;
+}
+
+/** Busca no Deezer as faixas que a decisão cita e esta página não conhece. */
+async function completarDesconhecidas(n) {
+  const extra = new Map();
+  for (const [i, d] of n.artistas.entries()) {
+    if (!d) continue;
+    const conhecidas = new Set(estado.artistas[i].faixas.map(f => f.id));
+    for (const id of [...d.entrou, ...d.saiu]) {
+      if (conhecidas.has(id) || n.extras[id] || extra.has(id)) continue;
+      try { extra.set(id, faixaDoDeezer(await deezer(`track/${id}`), estado.artistas[i].nome)); } catch { /* fica de fora */ }
+    }
+  }
+  return (id, grupo) => (extra.has(id) ? { ...extra.get(id), grupo } : null);
+}
+
+async function aplicarNaTela(n, perguntar) {
+  const muda = diferencas(estado, n);
+  const quando = n.quando ? new Date(n.quando).toLocaleString("pt-BR") : "";
+  if (perguntar && !confirm(`Escolhas de ${n.quem || "alguém"}${quando ? ` (${quando})` : ""}.\n${muda} músicas mudam em relação ao que está aqui. Aplicar?`)) return false;
+  aplicar(estado, n, await completarDesconhecidas(n));
+  salvarLocal(); desenhar();
+  return true;
+}
+
+async function abrirTexto(txt) {
+  const n = await lerTextoDecisao(txt);
+  if (!n) return aviso("<span>Não achei escolhas nesse texto. Copie a mensagem inteira, com o código no final.</span>");
+  if (await aplicarNaTela(n, true)) { $("modal-abrir").classList.remove("aberto"); aviso(`${ic("check")}<span>Escolhas aplicadas.</span>`); }
+}
+
+/* ===== Salvar arquivo ===== */
+$("baixar").onclick = () => {
+  const arq = arquivoDecisao(null);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(arq); a.download = arq.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  aviso(`${ic("baixar")}<span>Arquivo salvo nos Downloads.</span>`);
+};
+
+/* ===== Aviso com "desfazer" ===== */
+let avisoTimer = null;
+function aviso(html, desfazer) {
+  const el = $("aviso");
+  el.innerHTML = html;
+  if (desfazer) {
+    const b = document.createElement("button"); b.className = "com-icone"; b.innerHTML = ic("desfazer") + "Desfazer";
+    b.onclick = () => { desfazer(); el.classList.remove("visivel"); };
+    el.append(b);
+  }
+  el.classList.add("visivel");
+  clearTimeout(avisoTimer); avisoTimer = setTimeout(() => el.classList.remove("visivel"), desfazer ? 5000 : 3200);
+}
+
+/* ===== Início ===== */
+let eraCelular = ehCelular();
+addEventListener("resize", () => { if (ehCelular() !== eraCelular) { eraCelular = ehCelular(); desenhar(); } });
+
+async function iniciar() {
+  const carregado = carregarEstado();
+  estado = carregado.estado;
+  atual = Math.max(0, estado.artistas.findIndex(a => !a.revisado));
+  desenhar();
+  const hash = location.hash.match(/^#d=(.+)$/);
+  if (hash) {
+    history.replaceState(null, "", location.pathname + location.search);
+    const c = await decodificar(decodeURIComponent(hash[1]));
+    if (c) {
+      const n = normalizarDecisao(c, estado);
+      if (await aplicarNaTela(n, carregado.tinhaSalvo)) aviso(`${ic("check")}<span>Começando com as escolhas de quem mandou o link.</span>`);
+    }
+  }
+}
+iniciar();
+
+})();
+</script>
+</body>
+</html>
