@@ -166,6 +166,21 @@
   .modal .opcao { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 4px 0 6px; }
   .modal .opcao input { width: 20px; height: 20px; }
   .modal .linha-botoes .zap { background: #25d366; border-color: #25d366; color: white; }
+  .modal .campo { width: 100%; padding: 10px; border: 1px solid var(--linha); border-radius: 8px; font-size: 15px; }
+  .artista-resultados { margin-top: 8px; max-height: 52vh; overflow-y: auto; }
+  .artista-opcao { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: white; border: 1px solid var(--linha); border-radius: 10px;
+                   padding: 7px 10px; margin-bottom: 6px; cursor: pointer; color: var(--tinta); }
+  .artista-opcao:hover { border-color: var(--ambar); }
+  .artista-opcao:disabled { opacity: .6; cursor: wait; }
+  .artista-opcao img, .artista-opcao .sem-foto { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; background: var(--linha); flex: none; }
+  .artista-opcao b { display: block; font-size: 14px; }
+  .artista-opcao small { color: var(--suave); font-size: 12px; }
+  .artista-opcao .ja { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--verde); background: var(--verde-claro); border-radius: 4px; padding: 1px 6px; }
+  .montando { color: var(--suave); font-size: 14px; text-align: center; padding: 18px 8px; }
+  .montando .barrinha { height: 6px; background: var(--linha); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+  .montando .barrinha > div { height: 100%; width: 0; background: var(--ambar); transition: width .2s; }
+  .etapa .novo { font-size: 10px; font-weight: 700; background: #f0c89a; color: var(--tinta); border-radius: 4px; padding: 0 4px; margin-left: 5px; vertical-align: 1px; }
+  @media (max-width: 767px) { .botoes-topo #b-artista { grid-column: 1 / -1; } }
 </style>
 </head>
 <body>
@@ -174,6 +189,7 @@
     <h1><span id="ic-titulo"></span><span id="titulo-pagina"></span></h1>
     <span class="total" id="total">—</span>
     <div class="botoes-topo">
+      <button id="b-artista" class="com-icone" title="Colocar outro cantor, dupla ou banda na revisão"></button>
       <button id="carregar" class="com-icone" title="Abrir um arquivo de decisão (por exemplo, o que seu irmão mandou)"></button>
       <button id="baixar" class="com-icone" title="Salvar o arquivo de decisão neste aparelho"></button>
       <button id="mandar" class="com-icone" title="Mandar o link desta revisão pra alguém"></button>
@@ -227,6 +243,17 @@
     <div class="linha-botoes">
       <button class="btn zap" id="mandar-link">Mandar o link</button>
       <button class="btn" id="fechar-mandar">Cancelar</button>
+    </div>
+  </div>
+</div>
+<div class="modal-fundo" id="modal-artista">
+  <div class="modal">
+    <h3 id="modal-artista-titulo">Adicionar artista</h3>
+    <p id="modal-artista-explica"></p>
+    <input id="artista-texto" class="campo" placeholder="Nome do cantor, dupla ou banda…" autocomplete="off">
+    <div class="artista-resultados" id="artista-resultados"></div>
+    <div class="linha-botoes">
+      <button class="btn" id="fechar-artista">Cancelar</button>
     </div>
   </div>
 </div>
@@ -302,6 +329,22 @@ function consultaDeArtista(nome) {
   return String(nome).replace(/&/g, " ").replace(/\s+e\s+/gi, " ").replace(/\s+/g, " ").trim();
 }
 
+/** Chaves dos subtítulos entre parênteses/colchetes, sem etiquetas de versão ("Ao Vivo") nem participações. */
+function subtitulos(titulo) {
+  return [...semAcento(titulo).matchAll(/\(([^)]*)\)|\[([^\]]*)\]/g)]
+    .map(m => m[1] ?? m[2])
+    .filter(s => !AO_VIVO.test(s) && !/^\s*(versao|version|remaster|remix|radio edit|bonus)/.test(s))
+    .map(limparChave)
+    .filter(Boolean);
+}
+
+/** Dois títulos são a mesma música? Também quando o subtítulo de um é o título do outro ("X (Convite de Casamento)" e "Convite de Casamento"). */
+function mesmaMusica(tituloA, tituloB) {
+  const a = chave(tituloA), b = chave(tituloB);
+  if (parecida(a, b)) return true;
+  return subtitulos(tituloA).some(s => parecida(s, b)) || subtitulos(tituloB).some(s => parecida(s, a));
+}
+
 // Código compacto das escolhas, que viaja dentro da mensagem do WhatsApp.
 // Módulo PURO (roda no Node 26 e no Chrome): sem import, só `export function`/`export const` no topo.
 // Formato: "PLAYLIST1." + base64 padrão (com + e /, sem =) de deflate-raw(JSON).
@@ -328,10 +371,18 @@ async function codificar(obj) {
 
 /** Acha um código compacto em qualquer ponto do texto e decodifica. Devolve null se não achar ou não for válido. */
 async function decodificar(texto) {
-  const achado = String(texto ?? "").match(/PLAYLIST1\.([A-Za-z0-9+/]+)/);
-  if (!achado) return null;
+  // Várias mensagens coladas juntas trazem vários códigos: vale o mais recente (maior t), não o primeiro.
+  let melhor = null;
+  for (const achado of String(texto ?? "").matchAll(/PLAYLIST1\.([A-Za-z0-9+/]+)/g)) {
+    const obj = await decodificarUm(achado[1]);
+    if (obj && (!melhor || (obj.t || 0) > (melhor.t || 0))) melhor = obj;
+  }
+  return melhor;
+}
+
+async function decodificarUm(base64) {
   try {
-    const fluxo = new Blob([codigoDeBase64(achado[1])]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    const fluxo = new Blob([codigoDeBase64(base64)]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
     const obj = JSON.parse(await new Response(fluxo).text());
     return obj && typeof obj.v === "number" && Array.isArray(obj.a) ? obj : null;
   } catch {
@@ -403,6 +454,7 @@ function paraDecisao(estado, quem = null) {
       let ordem = 0;
       return {
         nome: a.nome, revisado: a.revisado,
+        ...(a.novo ? { novo: true, ids: a.ids, alvo: a.alvo } : {}), // artista adicionado pela página
         faixas: a.faixas.map(f => ({
           deezerId: f.id, titulo: f.titulo, artista: f.artista, album: f.album, albumId: f.albumId ?? null,
           duracaoSeg: f.dur, aoVivo: !!f.aoVivo, estado: f.estado, ordem: f.estado === "entrou" ? ++ordem : null,
@@ -421,7 +473,11 @@ function paraCodigoObj(estado, quem = null) {
     }
     return [art.revisado ? 1 : 0, art.faixas.filter(f => f.estado === "entrou").map(f => f.id), art.faixas.filter(f => f.estado === "saiu").map(f => f.id)];
   });
-  return { v: 1, r: estado.revisaoId, p: quem || "", t: Date.now(), n: estado.artistas.map(art => art.nome), a, x };
+  const obj = { v: 1, r: estado.revisaoId, p: quem || "", t: Date.now(), n: estado.artistas.map(art => art.nome), a, x };
+  // `z` = artistas adicionados pela página ([nome, ids do Deezer, alvo]); quem recebe monta a lista deles de novo
+  const novos = estado.artistas.filter(art => art.novo);
+  if (novos.length) obj.z = novos.map(art => [art.nome, art.ids, art.alvo]);
+  return obj;
 }
 
 /** Converte o objeto do código ou a decisão formato 1 para a forma usada por `aplicar`. */
@@ -518,6 +574,34 @@ function ordenarResultados(faixas, texto) {
   return [...faixas].sort((a, b) => temNoTitulo(b) - temNoTitulo(a) || (b.rank || 0) - (a.rank || 0));
 }
 
+/**
+ * Candidatas de um artista adicionado pela página, do jeito do gerar-revisao: recebe as faixas do Deezer
+ * (top + álbuns), fica só com as dos `ids`, junta as versões da mesma música (a popularidade é a da versão
+ * mais tocada; a faixa escolhida é a de estúdio quando existe) e devolve as `quantas` mais populares.
+ */
+function escolherCandidatas(faixas, ids, quantas) {
+  const dele = faixas
+    .filter(t => t && t.artist && ids.includes(t.artist.id) && t.title && !ehPotPourri(t.title))
+    .sort((a, b) => (b.rank || 0) - (a.rank || 0));
+  const grupos = [], porChave = new Map(), vistos = new Set();
+  for (const t of dele) {
+    if (vistos.has(t.id)) continue;
+    vistos.add(t.id);
+    const k = chave(t.title);
+    let g = porChave.get(k) || grupos.find(x => mesmaMusica(x.melhor.title, t.title));
+    if (!g) { g = { melhor: t, rank: t.rank || 0 }; grupos.push(g); }
+    else if (ehAoVivo(g.melhor) && !ehAoVivo(t)) g.melhor = t;
+    porChave.set(k, g);
+  }
+  return grupos.sort((a, b) => b.rank - a.rank).slice(0, quantas).map(g => g.melhor);
+}
+
+/** Artistas adicionados pela página que a decisão (código compacto ou arquivo formato 1) traz. */
+function artistasNovosDaDecisao(dado) {
+  if (typeof dado.v === "number") return (dado.z || []).map(([nome, ids, alvo]) => ({ nome, ids, alvo }));
+  return (dado.artistas || []).filter(a => a.novo && Array.isArray(a.ids)).map(a => ({ nome: a.nome, ids: a.ids, alvo: a.alvo }));
+}
+
 // Tela da revisão (DOM). Roda dentro da página gerada, no mesmo escopo dos módulos puros
 // (regras.js, codigo.js, revisao-logica.js). Não declarar nomes que já existem neles.
 
@@ -542,6 +626,7 @@ const P = {
   busca: "M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 9.5 16a6.5 6.5 0 0 0 4.2-1.6l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z",
   duvida: "M11 18h2v-2h-2v2zm1-16a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-14a4 4 0 0 0-4 4h2a2 2 0 1 1 4 0c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5a4 4 0 0 0-4-4z",
   nota: "M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z",
+  pessoa: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z",
   relogio: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7V7z",
 };
 const ic = n => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${P[n]}"/></svg>`;
@@ -563,6 +648,7 @@ $("titulo-pagina").textContent = DADOS.titulo;
 $("ic-titulo").innerHTML = ic("nota");
 $("ic-busca").innerHTML = ic("busca");
 $("busca-fechar").innerHTML = ic("x");
+$("b-artista").innerHTML = ic("pessoa") + "<span>Adicionar artista</span>";
 $("carregar").innerHTML = ic("pasta") + "<span>Abrir decisão</span>";
 $("baixar").innerHTML = ic("baixar") + "<span>Salvar arquivo</span>";
 $("mandar").innerHTML = ic("compartilhar") + "<span>Mandar revisão</span>";
@@ -586,6 +672,50 @@ function faixaDoDeezer(t, grupo) {
     capa: t.album.cover_medium || "", dur: t.duration, rank: t.rank || 0, aoVivo: ehAoVivo(t), k: chave(titulo) };
 }
 
+/** Deezer com nova tentativa: ao montar um artista vão dezenas de pedidos e a API tem limite por segundo. */
+async function deezerInsistente(caminho, tentativas = 3) {
+  for (let i = 1; ; i++) {
+    try { return await deezer(caminho); }
+    catch (e) { if (i >= tentativas) throw e; await new Promise(r => setTimeout(r, 1200 * i)); }
+  }
+}
+
+/* ===== Artista adicionado pela página ===== */
+const MODELO = CANDIDATOS.artistas[0];
+const ALVO_NOVO = MODELO?.alvo || 10;                // as mais tocadas já entram na playlist
+const QTD_NOVO = MODELO?.faixas.length || 40;        // o resto vai pra "A decidir"
+const MAX_ALBUNS = 100;
+
+/** Monta o artista como o gerar-revisao: top + faixas dos álbuns, versões juntadas, as mais populares. */
+async function montarArtista(nome, ids, progresso = () => {}) {
+  const faixas = [], albuns = [];
+  for (const id of ids) {
+    const [top, alb] = await Promise.all([deezerInsistente(`artist/${id}/top?limit=100`), deezerInsistente(`artist/${id}/albums?limit=100`)]);
+    faixas.push(...(top.data || []));
+    albuns.push(...(alb.data || []));
+  }
+  const fila = albuns.slice(0, MAX_ALBUNS), total = fila.length;
+  let feitos = 0;
+  progresso(0, total);
+  await Promise.all(Array.from({ length: 5 }, async () => {
+    while (fila.length) {
+      const alb = fila.shift();
+      try {
+        const r = await deezerInsistente(`album/${alb.id}/tracks?limit=100`);
+        for (const t of r.data || []) faixas.push({ ...t, album: { id: alb.id, title: alb.title, cover_medium: alb.cover_medium } });
+      } catch { /* álbum que não veio fica de fora */ }
+      progresso(++feitos, total);
+    }
+  }));
+  const escolhidas = escolherCandidatas(faixas, ids, QTD_NOVO);
+  return {
+    nome, ids: [...ids], alvo: ALVO_NOVO, revisado: false, novo: true,
+    faixas: escolhidas.map((t, i) => ({ ...faixaDoDeezer(t, nome), estado: i < ALVO_NOVO ? "entrou" : "decidir" })),
+  };
+}
+
+const jaNaLista = (nome, ids) => estado.artistas.findIndex(a => a.ids.some(id => ids.includes(id)) || chaveArtista(a.nome) === chaveArtista(nome));
+
 /* ===== Estado ===== */
 let estado, atual = 0, abaCelular = "decidir", chegouId = null, tocandoId = null;
 const salvarLocal = () => {
@@ -601,6 +731,8 @@ function carregarEstado() {
   if (guardado.geradoEm === DADOS.geradoEm) return { estado: guardado.estado, tinhaSalvo: true };
   // página republicada com outra lista: reaplica as escolhas salvas na lista nova
   aplicar(novo, normalizarDecisao(paraDecisao(guardado.estado), novo), () => null);
+  // artistas adicionados pela página não estão na lista nova: continuam como estavam
+  for (const a of guardado.estado.artistas) if (a.novo && !novo.artistas.some(x => x.nome === a.nome)) novo.artistas.push(a);
   return { estado: novo, tinhaSalvo: true };
 }
 
@@ -617,7 +749,7 @@ function desenhar() {
   estado.artistas.forEach((a, i) => {
     const b = document.createElement("button");
     b.className = "etapa" + (i === atual ? " ativa" : "");
-    b.innerHTML = `${esc(a.nome)} · ${contar(a).entrou}/${a.alvo}${a.revisado ? `<span class="ok" title="Revisado">${ic("check")}</span>` : ""}`;
+    b.innerHTML = `${esc(a.nome)} · ${contar(a).entrou}/${a.alvo}${a.novo ? `<span class="novo">novo</span>` : ""}${a.revisado ? `<span class="ok" title="Revisado">${ic("check")}</span>` : ""}`;
     b.onclick = () => { atual = i; fecharBusca(); desenhar(); };
     etapas.append(b);
   });
@@ -628,10 +760,12 @@ function desenhar() {
   barra.innerHTML = `<h2>${esc(a.nome)}</h2>
     <div class="contadores">${Object.entries(ROTULOS).map(([e, x]) => `<span class="contador ${e}" title="${x.rotulo}">${ic(x.icone)}${c[e]}</span>`).join("")}</div>
     <div class="acoes-artista">
+      ${a.novo ? `<button class="btn com-icone" id="b-remover" title="Tirar este artista da revisão">${ic("x")}Remover artista</button>` : ""}
       <button class="btn com-icone" id="b-adicionar">${ic("busca")}Adicionar música</button>
       <button class="btn verde com-icone" id="b-revisado">${ic("check")}${a.revisado ? "Revisado · próximo" : "Pronto, próximo artista"}${ic("seta")}</button>
     </div>`;
   $("b-adicionar").onclick = alternarBusca;
+  if (a.novo) $("b-remover").onclick = () => removerArtista(atual);
   $("b-revisado").onclick = () => {
     a.revisado = true; salvarLocal();
     const prox = estado.artistas.findIndex((x, i) => i > atual && !x.revisado);
@@ -813,7 +947,7 @@ $("busca-texto").addEventListener("input", ev => {
     res.innerHTML = achadas.length ? "" : `<div class="vazia">Nada de ${esc(a.nome)} com esse nome.</div>`;
     for (const t of achadas) {
       const f = faixaDoDeezer(t, a.nome);
-      const igual = a.faixas.find(x => parecida(x.k, f.k));
+      const igual = a.faixas.find(x => mesmaMusica(x.titulo, t.title));
       const el = cartao({ ...f, estado: "busca" });
       const b = document.createElement("button");
       b.className = "sim"; b.innerHTML = ic("mais"); b.title = "Colocar na playlist";
@@ -830,6 +964,102 @@ $("busca-texto").addEventListener("input", ev => {
     }
   }, 350);
 });
+
+/* ===== Adicionar artista ===== */
+let artistaTimer = null, montandoArtista = false;
+function abrirModalArtista() {
+  $("modal-artista-titulo").innerHTML = ic("pessoa") + "Adicionar artista";
+  $("modal-artista-explica").textContent = `Procure o cantor, dupla ou banda. A página traz as ${ALVO_NOVO} mais tocadas (já entram na playlist) e mais ${QTD_NOVO - ALVO_NOVO} sugestões pra decidir.`;
+  $("artista-texto").value = ""; $("artista-texto").disabled = false; $("artista-resultados").innerHTML = "";
+  $("modal-artista").classList.add("aberto"); $("artista-texto").focus();
+}
+$("b-artista").onclick = abrirModalArtista;
+$("fechar-artista").onclick = () => { if (!montandoArtista) $("modal-artista").classList.remove("aberto"); };
+$("artista-texto").addEventListener("input", ev => {
+  clearTimeout(artistaTimer);
+  const q = ev.target.value.trim(), res = $("artista-resultados");
+  if (q.length < 2) { res.innerHTML = ""; return; }
+  res.innerHTML = `<div class="vazia">Procurando…</div>`;
+  artistaTimer = setTimeout(async () => {
+    let achados;
+    try { achados = (await deezer(`search/artist?q=${encodeURIComponent(q)}&limit=8`)).data || []; }
+    catch { res.innerHTML = `<div class="vazia">Sem internet?</div>`; return; }
+    if ($("artista-texto").value.trim() !== q) return; // já digitou outra coisa
+    res.innerHTML = achados.length ? "" : `<div class="vazia">Não achei ninguém com esse nome.</div>`;
+    for (const dz of achados) {
+      const nome = dz.name.trim(), ja = jaNaLista(nome, [dz.id]);
+      const b = document.createElement("button");
+      b.className = "artista-opcao";
+      b.innerHTML = `${dz.picture_medium ? `<img src="${esc(dz.picture_medium)}" alt="">` : `<span class="sem-foto"></span>`}
+        <span><b>${esc(nome)}</b><small>${(dz.nb_fan || 0).toLocaleString("pt-BR")} fãs · ${dz.nb_album || 0} álbuns</small></span>${ja >= 0 ? `<span class="ja">já está na lista</span>` : ""}`;
+      b.onclick = () => escolherArtista(nome, dz.id);
+      res.append(b);
+    }
+  }, 350);
+});
+
+async function escolherArtista(nome, id) {
+  if (montandoArtista) return;
+  const ja = jaNaLista(nome, [id]);
+  if (ja >= 0) {
+    $("modal-artista").classList.remove("aberto");
+    atual = ja; fecharBusca(); desenhar();
+    return aviso(`<span>${esc(estado.artistas[ja].nome)} já está na revisão.</span>`);
+  }
+  montandoArtista = true;
+  const res = $("artista-resultados");
+  $("artista-texto").disabled = true;
+  res.innerHTML = `<div class="montando">Montando a lista de <b>${esc(nome)}</b>…<div class="barrinha"><div></div></div></div>`;
+  const barra = res.querySelector(".barrinha > div");
+  try {
+    const art = await montarArtista(nome, [id], (feitos, total) => { barra.style.width = (total ? feitos / total * 100 : 0) + "%"; });
+    if (!art.faixas.length) { res.innerHTML = `<div class="vazia">Não achei músicas de ${esc(nome)} no Deezer.</div>`; return; }
+    estado.artistas.push(art);
+    const i = estado.artistas.length - 1;
+    atual = i; abaCelular = "decidir";
+    salvarLocal(); fecharBusca(); desenhar();
+    $("modal-artista").classList.remove("aberto");
+    scrollTo({ top: 0, behavior: "smooth" });
+    const c = contar(art);
+    aviso(`${ic("check")}<span>${esc(nome)} entrou na revisão: ${c.entrou} na playlist e ${c.decidir} pra decidir.</span>`, () => removerArtista(i, true));
+  } catch {
+    res.innerHTML = `<div class="vazia">Não consegui buscar as músicas. Está com internet?</div>`;
+  } finally {
+    montandoArtista = false; $("artista-texto").disabled = false;
+  }
+}
+
+function removerArtista(i, semPerguntar = false) {
+  const a = estado.artistas[i];
+  if (!a || !a.novo) return;
+  if (!semPerguntar && !confirm(`Tirar ${a.nome} da revisão? As escolhas desse artista se perdem.`)) return;
+  estado.artistas.splice(i, 1);
+  atual = Math.min(atual, estado.artistas.length - 1);
+  salvarLocal(); fecharBusca(); desenhar();
+  aviso(`${ic("x")}<span>${esc(a.nome)} saiu da revisão.</span>`, () => { estado.artistas.splice(i, 0, a); atual = i; salvarLocal(); desenhar(); });
+}
+
+/** Cria (buscando no Deezer) os artistas adicionados pela página que a decisão traz e esta página não tem. */
+async function garantirArtistasNovos(dado) {
+  const criados = [];
+  for (const p of artistasNovosDaDecisao(dado)) {
+    if (!p.nome || !Array.isArray(p.ids) || estado.artistas.some(a => a.nome === p.nome)) continue;
+    aviso(`<span>Buscando as músicas de ${esc(p.nome)}…</span>`);
+    let art;
+    try { art = await montarArtista(p.nome, p.ids); }
+    catch { art = { nome: p.nome, ids: [...p.ids], alvo: p.alvo || ALVO_NOVO, revisado: false, novo: true, faixas: [] }; }
+    art.alvo = p.alvo || art.alvo;
+    estado.artistas.push(art);
+    criados.push(art);
+  }
+  return criados;
+}
+
+/** Decisão crua (código ou arquivo) → forma de `aplicar`, criando antes os artistas novos que ela traz. */
+async function prepararDecisao(dado) {
+  const novos = await garantirArtistasNovos(dado);
+  return { ...normalizarDecisao(dado, estado), novos };
+}
 
 /* ===== Enviar escolhas ===== */
 function mensagemEscolhas(quem, cod) {
@@ -882,12 +1112,13 @@ $("arquivo").onchange = async ev => {
 };
 
 async function lerTextoDecisao(txt) {
+  let dado = null;
   try {
     const d = JSON.parse(String(txt).trim());
-    if (d && d.formato === 1) return normalizarDecisao(d, estado);
+    if (d && d.formato === 1) dado = d;
   } catch { /* não é JSON: tenta o código */ }
-  const c = await decodificar(txt);
-  return c ? normalizarDecisao(c, estado) : null;
+  if (!dado) dado = await decodificar(txt);
+  return dado ? prepararDecisao(dado) : null;
 }
 
 /** Busca no Deezer as faixas que a decisão cita e esta página não conhece. */
@@ -907,7 +1138,12 @@ async function completarDesconhecidas(n) {
 async function aplicarNaTela(n, perguntar) {
   const muda = diferencas(estado, n);
   const quando = n.quando ? new Date(n.quando).toLocaleString("pt-BR") : "";
-  if (perguntar && !confirm(`Escolhas de ${n.quem || "alguém"}${quando ? ` (${quando})` : ""}.\n${muda} músicas mudam em relação ao que está aqui. Aplicar?`)) return false;
+  const novos = (n.novos || []).map(a => a.nome);
+  const textoNovos = novos.length ? `\nArtistas novos: ${novos.join(", ")}.` : "";
+  if (perguntar && !confirm(`Escolhas de ${n.quem || "alguém"}${quando ? ` (${quando})` : ""}.\n${muda} músicas mudam em relação ao que está aqui.${textoNovos} Aplicar?`)) {
+    if (novos.length) { estado.artistas = estado.artistas.filter(a => !n.novos.includes(a)); atual = Math.min(atual, estado.artistas.length - 1); desenhar(); }
+    return false;
+  }
   aplicar(estado, n, await completarDesconhecidas(n));
   salvarLocal(); desenhar();
   return true;
@@ -955,7 +1191,7 @@ async function iniciar() {
     history.replaceState(null, "", location.pathname + location.search);
     const c = await decodificar(decodeURIComponent(hash[1]));
     if (c) {
-      const n = normalizarDecisao(c, estado);
+      const n = await prepararDecisao(c);
       if (await aplicarNaTela(n, carregado.tinhaSalvo)) aviso(`${ic("check")}<span>Começando com as escolhas de quem mandou o link.</span>`);
     }
   }
